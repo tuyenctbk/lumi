@@ -3,203 +3,168 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lumi - Privacy Policy</title>
-    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <title>Privacy Policy - Lumi Language Learning</title>
     <style>
         :root {
-            --primary: #14B8A6; /* Sleek Mint Emerald */
-            --secondary: #0EA5E9; /* Sleek Sky Ocean */
-            --coral: #F43F5E; /* Sleek Coral */
-            --dark: #1E1B4B; /* Deep indigo text */
-            --light: #F8FAFC; /* Slate bg */
-            --card-bg: #FFFFFF;
+            --bg: #F8FAFC;
+            --surface: #FFFFFF;
+            --text: #1E293B;
+            --muted: #64748B;
+            --border: #E2E8F0;
+            --primary: #14B8A6;
+            --primary-dark: #0F766E;
+            --accent-bg: #F0FDFA;
+            --accent-border: #99F6E4;
         }
-
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0F172A;
+                --surface: #1E293B;
+                --text: #F1F5F9;
+                --muted: #94A3B8;
+                --border: #334155;
+                --primary: #2DD4BF;
+                --primary-dark: #5EEAD4;
+                --accent-bg: #134E4A;
+                --accent-border: #0F766E;
+            }
+        }
+        * { box-sizing: border-box; }
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            line-height: 1.6;
-            color: var(--dark);
-            background-color: var(--light);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.65;
+            color: var(--text);
+            background-color: var(--bg);
             margin: 0;
-            padding: 0;
+            padding: 20px;
         }
-
-        header {
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            color: white;
-            text-align: center;
-            padding: 3rem 1.5rem;
+        .container {
+            max-width: 820px;
+            margin: 24px auto;
+            background: var(--surface);
+            padding: 40px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
         }
-
-        header h1 {
-            margin: 0;
-            font-size: 2.5rem;
-            font-weight: 800;
-            letter-spacing: -0.5px;
+        h1 {
+            color: var(--primary-dark);
+            font-size: 2rem;
+            margin: 0 0 8px 0;
         }
-
-        header p {
-            margin: 0.5rem 0 0 0;
-            font-size: 1.1rem;
-            opacity: 0.9;
+        .meta {
+            color: var(--muted);
+            font-size: 0.92rem;
+            margin-bottom: 24px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid var(--border);
         }
-
-        main {
-            max-width: 800px;
-            margin: 2rem auto;
-            padding: 0 1.5rem;
-        }
-
-        .card {
-            background-color: var(--card-bg);
-            border-radius: 1.5rem;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
-            padding: 2.5rem;
-            margin-bottom: 2rem;
-        }
-
-        h2 {
-            color: var(--secondary);
-            border-left: 5px solid var(--primary);
-            padding-left: 10px;
-            margin-top: 0;
-            font-size: 1.5rem;
-        }
-
-        h3 {
-            color: var(--dark);
-            font-size: 1.1rem;
-            margin-top: 1.5rem;
-        }
-
-        p, li {
-            font-size: 1rem;
-            color: #475569; /* slate text */
-        }
-
-        ul {
-            padding-left: 1.5rem;
-        }
-
-        li {
-            margin-bottom: 0.5rem;
-        }
-
-        .highlight-box {
-            background-color: #ECFDF5;
+        .badge-box {
+            background: var(--accent-bg);
+            border: 1px solid var(--accent-border);
             border-left: 4px solid var(--primary);
-            padding: 1.25rem;
-            border-radius: 0.75rem;
-            margin: 1.5rem 0;
+            padding: 16px 20px;
+            border-radius: 12px;
+            margin: 20px 0 28px 0;
         }
-
-        .highlight-box p {
-            margin: 0;
-            font-weight: 500;
-            color: #065F46;
+        .badge-box strong {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--primary-dark);
         }
-
-        footer {
+        h2 {
+            color: var(--text);
+            font-size: 1.3rem;
+            margin-top: 28px;
+            margin-bottom: 10px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border);
+        }
+        p { margin: 0 0 12px 0; }
+        ul { margin: 8px 0 16px 0; padding-left: 22px; }
+        li { margin-bottom: 8px; }
+        a { color: var(--primary-dark); text-decoration: none; font-weight: 600; }
+        a:hover { text-decoration: underline; }
+        .footer {
+            margin-top: 36px;
+            padding-top: 18px;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 0.88rem;
             text-align: center;
-            padding: 2rem 1.5rem;
-            color: #64748B;
-            font-size: 0.875rem;
         }
-
-        /* Responsive Design */
         @media (max-width: 600px) {
-            header h1 {
-                font-size: 2rem;
-            }
-            .card {
-                padding: 1.5rem;
-                border-radius: 1rem;
-            }
+            body { padding: 10px; }
+            .container { padding: 24px 20px; border-radius: 16px; }
+            h1 { font-size: 1.65rem; }
         }
     </style>
 </head>
 <body>
+<div class="container">
+    <h1>Privacy Policy for Lumi</h1>
+    <div class="meta">
+        <strong>Application:</strong> Lumi (<code>com.soloprono.lumi</code>)<br>
+        <strong>Version:</strong> 2.0.0 &bull; <strong>Last Updated:</strong> December 24, 2026
+    </div>
 
-    <header>
-        <h1>Lumi Privacy Policy</h1>
-        <p>Last Updated: August 23, 2026</p>
-    </header>
+    <div class="badge-box">
+        <strong>Kid-Safe Promise (COPPA &amp; GDPR-K Compliant)</strong>
+        Lumi is built for children and families. We do <strong>not</strong> collect personal information, require user accounts, display third-party advertisements, or track your child across apps or websites.
+    </div>
 
-    <main>
-        <div class="card">
-            <h2>1. Introduction & Our Commitment</h2>
-            <p>
-                Welcome to <strong>Lumi</strong> ("we", "our", "us"). We are deeply committed to protecting the privacy of our young users and their families. Because Lumi is designed primarily for children under the age of 13, we adhere to the strictest standards of safety, including the <strong>Children's Online Privacy Protection Act (COPPA)</strong> and the <strong>General Data Protection Regulation (GDPR-K)</strong>.
-            </p>
-            <div class="highlight-box">
-                <p>✨ Lumi does NOT collect, store, or share any personal information. Your child's privacy and safety are our absolute top priority.</p>
-            </div>
-        </div>
+    <h2>1. Information We Collect</h2>
+    <p>Lumi does <strong>not</strong> collect, store on external servers, sell, or share any Personally Identifiable Information (PII) such as legal names, email addresses, precise GPS locations, photos, contacts, or advertising identifiers.</p>
+    <ul>
+        <li><strong>No Accounts or Logins:</strong> Children can start learning immediately without creating an account.</li>
+        <li><strong>No Ads or Behavioral Tracking:</strong> Lumi contains zero advertising SDKs, zero cross-app trackers, and zero analytics telemetry sent to external servers.</li>
+    </ul>
 
-        <div class="card">
-            <h2>2. Information Collection & Processing</h2>
-            <p>
-                Lumi operates strictly offline-first. We do not require account registration, login credentials, or personal profiles. Here is how we handle specific permissions and hardware:
-            </p>
-            <ul>
-                <li>
-                    <strong>Microphone Voice Data:</strong> To enable interactive pronunciation activities, we request permission to access the device's microphone. All audio analysis and recognition are processed <strong>100% locally on the device in real-time</strong>. Audio recordings are never saved, stored, or transmitted to any servers.
-                </li>
-                <li>
-                    <strong>Push Notifications:</strong> We request notification access solely to suggest timely parent-approved physical screen-break movement quests. No data is shared or transmitted to trigger these local scheduling systems.
-                </li>
-                <li>
-                    <strong>Local Database Persistence (Room):</strong> Any progress tracking (learned words, retention scores, sticker collections, and current streak statistics) is saved exclusively on the local storage of your child's physical device and never uploaded to the cloud.
-                </li>
-            </ul>
-        </div>
+    <h2>2. Local On-Device Storage</h2>
+    <p>All learning progress and personalization settings are stored exclusively on your device using Android's local Room SQLite database and private SharedPreferences:</p>
+    <ul>
+        <li>Vocabulary mastery, spaced repetition (SRS) review history, quiz accuracy, stars earned, badges, and daily streaks.</li>
+        <li>Optional local Kid Profile nickname and emoji avatar (stored only on your device).</li>
+        <li>Bookmarked favorite words, unlocked stickers, custom vocabulary quest packs, dark theme, and slow speech preferences.</li>
+    </ul>
+    <p>Uninstalling Lumi or clearing app data in Android Settings permanently removes all local data from the device.</p>
 
-        <div class="card">
-            <h2>3. Children's Online Privacy Protection Act (COPPA)</h2>
-            <p>
-                We strictly comply with COPPA regulations. We do not intentionally or knowingly collect any personal information from children under 13 years of age.
-            </p>
-            <p>
-                If you believe that we have accidentally or inadvertently collected any such information, please contact us immediately so we can promptly delete it from any local cache or logs.
-            </p>
-        </div>
+    <h2>3. Optional Read-Only Educational Lookups</h2>
+    <p>Lumi works offline with its bundled multilingual curriculum and on-device Text-to-Speech. When an internet connection is available and the user opens enriched word cards or creates a custom word quest, Lumi may send anonymous, read-only queries containing only the vocabulary word to public educational services:</p>
+    <ul>
+        <li><strong>Free Dictionary API:</strong> Word definitions and phonetic transcriptions.</li>
+        <li><strong>Tatoeba:</strong> Kid-friendly bilingual example sentences.</li>
+        <li><strong>Wikimedia Commons / Pixabay:</strong> Safe, educational word illustrations and photos.</li>
+        <li><strong>MyMemory Translation API:</strong> Vocabulary translations for parent- or child-created custom word quests.</li>
+    </ul>
+    <p>No user identifiers, child profiles, or personal data are included in these requests.</p>
 
-        <div class="card">
-            <h2>4. Third-Party Services & Advertisements</h2>
-            <p>
-                To provide a completely safe and uninterrupted learning experience for children:
-            </p>
-            <ul>
-                <li>We do <strong>not</strong> display third-party advertisements.</li>
-                <li>We do <strong>not</strong> include data brokers, trackers, or marketing SDKs.</li>
-                <li>We do <strong>not</strong> use any user profiling or behavior-tracking technologies.</li>
-            </ul>
-        </div>
+    <h2>4. App Permissions</h2>
+    <p>Lumi requests only the minimum Android permissions needed for its interactive learning features:</p>
+    <ul>
+        <li><strong>Microphone (<code>RECORD_AUDIO</code>, optional):</strong> Used strictly when a child plays the Pronunciation Lab to evaluate spoken words via Android's SpeechRecognizer. Audio is never recorded, saved, or uploaded to our servers.</li>
+        <li><strong>Notifications &amp; Reminders (<code>POST_NOTIFICATIONS</code>, <code>SCHEDULE_EXACT_ALARM</code>, optional):</strong> Used only if enabled by a parent to deliver gentle daily practice reminders.</li>
+        <li><strong>Network Access (<code>INTERNET</code>, <code>ACCESS_NETWORK_STATE</code>):</strong> Used solely for optional online dictionary, example sentence, photo, and custom word translation lookups.</li>
+        <li><strong>Vibration (<code>VIBRATE</code>):</strong> Provides gentle tactile feedback during games and celebrations.</li>
+    </ul>
 
-        <div class="card">
-            <h2>5. Changes to This Privacy Policy</h2>
-            <p>
-                We may periodically update our Privacy Policy to reflect changes in our app or legal requirements. Any updates will be posted here with an updated "Last Updated" date. We encourage parents to review this policy regularly to stay informed about our child-safe guidelines.
-            </p>
-        </div>
+    <h2>5. Parental Controls &amp; Progress Sharing</h2>
+    <p>Parent Analytics, App Settings, and Progress Sharing are protected behind an adult math-challenge <strong>Parental Gate</strong>. When a parent chooses to share a progress summary or display an offline progress QR code, the summary is generated locally on the device and shared only through the app or channel explicitly chosen by the parent.</p>
 
-        <div class="card">
-            <h2>6. Contact Us</h2>
-            <p>
-                If you have any questions, concerns, or feedback regarding our privacy practices or our kid-safe pledge, please feel free to reach out to us at:
-            </p>
-            <p style="font-weight: 600; color: var(--dark); margin-bottom: 5px;">
-                Lumi Support Team
-            </p>
-            <p style="margin-top: 0;">
-                Email: <a href="mailto:tuyenctbk@gmail.com" style="color: var(--secondary); text-decoration: none;">tuyenctbk@gmail.com</a>
-            </p>
-        </div>
-    </main>
+    <h2>6. Children's Privacy (COPPA &amp; GDPR-K)</h2>
+    <p>Lumi complies with the Children's Online Privacy Protection Act (COPPA), the General Data Protection Regulation for Children (GDPR-K), and Google Play's Families Policy. Because we do not collect or transmit personal data from children, no child's personal information is ever stored on our servers.</p>
 
-    <footer>
-        <p>&copy; 2026 Lumi. Built with love and safety for kids everywhere.</p>
-    </footer>
+    <h2>7. Changes to This Policy</h2>
+    <p>We may update this Privacy Policy when new features are introduced. Updates will be reflected by the "Last Updated" date at the top of this page.</p>
 
+    <h2>8. Contact Us</h2>
+    <p>If you have any questions or privacy requests regarding Lumi, please contact us at:<br>
+        <strong>Email:</strong> <a href="mailto:tuyenctbk@gmail.com">tuyenctbk@gmail.com</a>
+    </p>
+
+    <div class="footer">
+        &copy; 2026 Lumi Language Learning. Designed for safe, joyful family learning.
+    </div>
+</div>
 </body>
 </html>

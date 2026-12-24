@@ -12,10 +12,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -130,19 +134,23 @@ fun MovementQuestScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(SleekBackground)
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.TopCenter
     ) {
         val isMobile = maxWidth < 600.dp
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .widthIn(max = 760.dp)
+                .verticalScroll(rememberScrollState())
                 .statusBarsPadding()
+                .navigationBarsPadding()
                 .padding(
                     start = if (isMobile) 14.dp else 24.dp,
                     end = if (isMobile) 14.dp else 24.dp,
                     top = 8.dp,
-                    bottom = if (isMobile) 90.dp else 110.dp
+                    bottom = if (isMobile) 96.dp else 116.dp
                 ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -155,16 +163,16 @@ fun MovementQuestScreen(
                 FocusableCard(
                     onClick = onBack,
                     shape = RoundedCornerShape(16.dp),
-                    backgroundColor = SleekSurface,
-                    unfocusedBorderColor = SleekSurfaceBorder,
+                    backgroundColor = MaterialTheme.colorScheme.surface,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                     focusedBorderColor = SleekEmerald,
                     testTag = "movement_back_button"
                 ) {
-                    Box(modifier = Modifier.padding(12.dp), contentAlignment = Alignment.Center) {
+                    Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = SleekTextDark
+                            contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_back),
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -179,10 +187,10 @@ fun MovementQuestScreen(
                         tint = SleekEmerald
                     )
                     Text(
-                        text = "Active Movement Quest",
-                        style = MaterialTheme.typography.titleLarge,
+                        text = androidx.compose.ui.res.stringResource(com.example.R.string.movement_quest_title),
+                        style = if (isMobile) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = SleekTextDark
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                 }
 
@@ -195,21 +203,21 @@ fun MovementQuestScreen(
                 // Quest Stage
                 Surface(
                     shape = RoundedCornerShape(32.dp),
-                    color = SleekSurface,
-                    border = BorderStroke(1.5.dp, SleekSurfaceBorder),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
                     shadowElevation = 4.dp,
                     modifier = Modifier
-                        .fillMaxWidth(0.85f)
+                        .fillMaxWidth(if (isMobile) 0.96f else 0.85f)
                         .padding(vertical = 8.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(28.dp),
+                        modifier = Modifier.padding(if (isMobile) 20.dp else 28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Surface(
                             shape = RoundedCornerShape(24.dp),
-                            color = SleekEmerald.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, SleekEmerald.copy(alpha = 0.25f)),
+                            color = SleekEmerald.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, SleekEmerald.copy(alpha = 0.3f)),
                             modifier = Modifier.size(90.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -224,17 +232,17 @@ fun MovementQuestScreen(
 
                         Text(
                             text = currentQuest.title,
-                            fontSize = 28.sp,
+                            fontSize = if (isMobile) 24.sp else 28.sp,
                             fontWeight = FontWeight.Black,
-                            color = SleekTextDark,
+                            color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         )
 
                         Text(
                             text = currentQuest.description,
-                            fontSize = 18.sp,
+                            fontSize = if (isMobile) 16.sp else 18.sp,
                             fontWeight = FontWeight.Medium,
-                            color = SleekTextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(vertical = 12.dp)
                         )
@@ -243,7 +251,7 @@ fun MovementQuestScreen(
                         Surface(
                             shape = CircleShape,
                             color = SleekGold.copy(alpha = 0.20f),
-                            border = BorderStroke(1.5.dp, SleekGoldDark.copy(alpha = 0.3f)),
+                            border = BorderStroke(1.5.dp, SleekGold.copy(alpha = 0.5f)),
                             modifier = Modifier.size(76.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -251,7 +259,7 @@ fun MovementQuestScreen(
                                     text = "$secondsLeft",
                                     fontSize = 32.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = SleekGoldDark
+                                    color = SleekGold
                                 )
                             }
                         }
@@ -284,7 +292,7 @@ fun MovementQuestScreen(
                                     tint = Color.White
                                 )
                                 Text(
-                                    text = "I Did It! 🌟",
+                                    text = androidx.compose.ui.res.stringResource(com.example.R.string.break_i_did_it),
                                     fontSize = 20.sp,
                                     fontWeight = FontWeight.Black,
                                     color = Color.White
@@ -302,7 +310,7 @@ fun MovementQuestScreen(
                     Surface(
                         shape = CircleShape,
                         color = SleekGold.copy(alpha = 0.2f),
-                        border = BorderStroke(2.dp, SleekGoldDark),
+                        border = BorderStroke(2.dp, SleekGold),
                         modifier = Modifier.size(100.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -313,22 +321,24 @@ fun MovementQuestScreen(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
-                        text = "Awesome Job Moving!",
-                        fontSize = 32.sp,
+                        text = androidx.compose.ui.res.stringResource(com.example.R.string.movement_quest_done_title),
+                        fontSize = if (isMobile) 26.sp else 32.sp,
                         fontWeight = FontWeight.Black,
-                        color = SleekTextDark
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center
                     )
                     Text(
-                        text = "You earned +15 bonus stars for staying active!",
-                        fontSize = 18.sp,
+                        text = androidx.compose.ui.res.stringResource(com.example.R.string.movement_quest_done_sub),
+                        fontSize = if (isMobile) 15.sp else 18.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = SleekEmerald,
+                        textAlign = TextAlign.Center,
                         modifier = Modifier.padding(top = 8.dp)
                     )
 
                     Spacer(modifier = Modifier.height(28.dp))
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         FocusableCard(
                             onClick = {
                                 currentQuest = quests.shuffled().first()
@@ -340,28 +350,28 @@ fun MovementQuestScreen(
                             testTag = "another_quest_button"
                         ) {
                             Text(
-                                text = "Another Quest",
-                                fontSize = 18.sp,
+                                text = androidx.compose.ui.res.stringResource(com.example.R.string.movement_quest_another),
+                                fontSize = if (isMobile) 15.sp else 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = SleekTextDark,
-                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp)
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
                             )
                         }
 
                         FocusableCard(
                             onClick = onBack,
                             shape = RoundedCornerShape(20.dp),
-                            backgroundColor = SleekSurface,
-                            unfocusedBorderColor = SleekSurfaceBorder,
+                            backgroundColor = MaterialTheme.colorScheme.surface,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                             focusedBorderColor = SleekEmerald,
                             testTag = "quest_back_button"
                         ) {
                             Text(
-                                text = "Back to Islands",
-                                fontSize = 18.sp,
+                                text = androidx.compose.ui.res.stringResource(com.example.R.string.game_back_to_islands),
+                                fontSize = if (isMobile) 15.sp else 18.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = SleekTextDark,
-                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp)
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
                             )
                         }
                     }
@@ -373,6 +383,7 @@ fun MovementQuestScreen(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
                 .padding(
                     end = if (isMobile) 10.dp else 24.dp,
                     bottom = if (isMobile) 8.dp else 12.dp

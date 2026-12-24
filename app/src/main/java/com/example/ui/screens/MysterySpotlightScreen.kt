@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,6 +42,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.model.MascotMood
 import com.example.model.VocabularyItem
 import com.example.ui.components.ConfettiCanvas
 import com.example.ui.components.FocusableCard
@@ -55,8 +58,10 @@ import com.example.ui.theme.SleekSurface
 import com.example.ui.theme.SleekSurfaceBorder
 import com.example.ui.theme.SleekTextDark
 import com.example.ui.theme.SleekTextMuted
+import androidx.compose.runtime.rememberCoroutineScope
 import com.example.ui.viewmodel.LumiViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun MysterySpotlightScreen(
@@ -100,28 +105,30 @@ fun MysterySpotlightScreen(
     LaunchedEffect(currentRound) {
         setupNewRound(currentRound)
         delay(400)
-        val targetWord = targetWordItem.translations[targetLanguage.code] ?: targetWordItem.englishWord
-        viewModel.speakLumi("Can you spot the $targetWord?")
-        delay(1200)
-        viewModel.speakWord(targetWordItem)
+        viewModel.speakPromptThenWord("Can you spot", targetWordItem, MascotMood.HAPPY)
     }
+
+    val coroutineScope = rememberCoroutineScope()
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(SleekBackground)
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.TopCenter
     ) {
         val isMobile = maxWidth < 600.dp
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .widthIn(max = 920.dp)
                 .statusBarsPadding()
+                .navigationBarsPadding()
                 .padding(
                     start = if (isMobile) 14.dp else 24.dp,
                     end = if (isMobile) 14.dp else 24.dp,
                     top = if (isMobile) 4.dp else 8.dp,
-                    bottom = if (isMobile) 90.dp else 110.dp
+                    bottom = if (isMobile) 92.dp else 110.dp
                 )
         ) {
             // Top Bar
@@ -137,32 +144,32 @@ fun MysterySpotlightScreen(
                     FocusableCard(
                         onClick = onBack,
                         shape = RoundedCornerShape(16.dp),
-                        backgroundColor = SleekSurface,
-                        unfocusedBorderColor = SleekSurfaceBorder,
+                        backgroundColor = MaterialTheme.colorScheme.surface,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                         focusedBorderColor = SleekGold,
                         testTag = "spotlight_back_button"
                     ) {
                         Box(
-                            modifier = Modifier.padding(10.dp),
+                            modifier = Modifier.size(48.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = SleekTextDark
+                                contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_back),
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
 
                     Column {
                         Text(
-                            text = "Mystery Spotlight 🔦",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.game_mystery_spotlight_title),
                             style = if (isMobile) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = SleekTextDark
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            text = "Round $currentRound of $totalRounds",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.shadow_guess_round, currentRound, totalRounds),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = SleekEmerald
@@ -184,19 +191,19 @@ fun MysterySpotlightScreen(
                         testTag = "spotlight_repeat_sound"
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.VolumeUp,
-                                contentDescription = "Repeat",
+                                contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.game_hear_word),
                                 tint = SleekTextDark,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                             if (!isMobile) {
                                 Text(
-                                    text = "Hear Word",
+                                    text = androidx.compose.ui.res.stringResource(com.example.R.string.game_hear_word),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
                                     color = SleekTextDark
@@ -207,11 +214,11 @@ fun MysterySpotlightScreen(
 
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = SleekSurface,
-                        border = BorderStroke(1.dp, SleekSurfaceBorder)
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -224,7 +231,7 @@ fun MysterySpotlightScreen(
                             Text(
                                 text = "$correctCount ⭐",
                                 fontWeight = FontWeight.Bold,
-                                color = SleekTextDark,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 13.sp
                             )
                         }
@@ -239,8 +246,8 @@ fun MysterySpotlightScreen(
                 val targetText = targetWordItem.translations[targetLanguage.code] ?: targetWordItem.englishWord
                 Surface(
                     shape = RoundedCornerShape(22.dp),
-                    color = SleekSurface,
-                    border = BorderStroke(1.5.dp, SleekSurfaceBorder),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
                     shadowElevation = 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -250,14 +257,8 @@ fun MysterySpotlightScreen(
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = "Spot the: ",
-                            fontSize = if (isMobile) 16.sp else 22.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = SleekTextMuted
-                        )
-                        Text(
-                            text = "\"$targetText\"",
-                            fontSize = if (isMobile) 22.sp else 30.sp,
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.game_spot_the_word, targetText),
+                            fontSize = if (isMobile) 20.sp else 26.sp,
                             fontWeight = FontWeight.Black,
                             color = SleekEmerald
                         )
@@ -266,13 +267,12 @@ fun MysterySpotlightScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // 3 Spotlight Cards (Adaptive: Row for TV/Tablet, Responsive Row with adaptive padding on mobile)
+                // 3 Spotlight Cards
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f)
-                        .padding(end = if (isMobile) 85.dp else 0.dp),
-                    horizontalArrangement = Arrangement.spacedBy(if (isMobile) 8.dp else 18.dp),
+                        .weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(if (isMobile) 10.dp else 18.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     currentOptions.forEach { opt ->
@@ -297,14 +297,15 @@ fun MysterySpotlightScreen(
                                         confettiTrigger = true
                                     }
 
-                                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                                    coroutineScope.launch {
+                                        delay(1800)
                                         if (currentRound < totalRounds) {
                                             currentRound++
                                         } else {
                                             isGameOver = true
                                             viewModel.onSessionCompleted("mystery_spotlight", totalRounds, correctCount, 40)
                                         }
-                                    }, 2000)
+                                    }
                                 }
                             }
                         )
@@ -329,6 +330,7 @@ fun MysterySpotlightScreen(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
                 .padding(end = if (isMobile) 10.dp else 24.dp, bottom = if (isMobile) 8.dp else 12.dp)
         ) {
             LumiMascot(
@@ -355,10 +357,10 @@ fun SpotlightOptionCard(
     onClick: () -> Unit
 ) {
     val cardBackground = when {
-        isRevealed && isSelected && isCorrect -> SleekEmerald.copy(alpha = 0.15f)
-        isRevealed && isSelected && !isCorrect -> SleekCoral.copy(alpha = 0.15f)
-        isRevealed && isCorrect -> SleekEmerald.copy(alpha = 0.12f)
-        else -> SleekSurface
+        isRevealed && isSelected && isCorrect -> SleekEmerald.copy(alpha = 0.18f)
+        isRevealed && isSelected && !isCorrect -> SleekCoral.copy(alpha = 0.18f)
+        isRevealed && isCorrect -> SleekEmerald.copy(alpha = 0.14f)
+        else -> MaterialTheme.colorScheme.surface
     }
 
     val borderColor = when {
@@ -372,7 +374,7 @@ fun SpotlightOptionCard(
         isRevealed && isSelected && isCorrect -> SleekEmerald
         isRevealed && isSelected && !isCorrect -> SleekCoral
         isRevealed && isCorrect -> SleekEmerald
-        else -> SleekSurfaceBorder
+        else -> MaterialTheme.colorScheme.outline
     }
 
     FocusableCard(
@@ -384,7 +386,7 @@ fun SpotlightOptionCard(
         focusedScale = 1.06f,
         elevation = 4.dp,
         modifier = modifier
-            .height(if (isMobile) 200.dp else 270.dp)
+            .height(if (isMobile) 190.dp else 270.dp)
             .testTag("spotlight_option_${item.id}")
     ) {
         Box(
@@ -399,8 +401,8 @@ fun SpotlightOptionCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = Color(item.colorHex).copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, Color(item.colorHex).copy(alpha = 0.3f)),
+                    color = Color(item.colorHex).copy(alpha = 0.16f),
+                    border = BorderStroke(1.dp, Color(item.colorHex).copy(alpha = 0.35f)),
                     modifier = Modifier.size(if (isMobile) 64.dp else 100.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -414,7 +416,7 @@ fun SpotlightOptionCard(
                     text = item.englishWord,
                     fontSize = if (isMobile) 13.sp else 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = SleekTextDark,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1
                 )
 

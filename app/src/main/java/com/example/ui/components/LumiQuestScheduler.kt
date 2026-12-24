@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DirectionsRun
@@ -92,7 +94,7 @@ fun LumiQuestModal(
             val isCompact = maxWidth < 400.dp
             Card(
                 shape = RoundedCornerShape(32.dp),
-                colors = CardDefaults.cardColors(containerColor = SleekSurface),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = BorderStroke(2.dp, quest.color.copy(alpha = 0.6f)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 18.dp),
                 modifier = Modifier
@@ -102,7 +104,9 @@ fun LumiQuestModal(
                     .testTag("lumi_quest_dialog")
             ) {
                 Column(
-                    modifier = Modifier.padding(if (isCompact) 16.dp else 24.dp),
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(if (isCompact) 16.dp else 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     // Header Icon & Title
@@ -125,14 +129,14 @@ fun LumiQuestModal(
                                 Icon(
                                     imageVector = Icons.Default.DirectionsRun,
                                     contentDescription = null,
-                                    tint = quest.colorDark,
+                                    tint = quest.color,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
                                     text = if (isCompact) "Lumi Quest! 🏃" else "Lumi Active Break Quest! 🏃",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = quest.colorDark,
+                                    color = quest.color,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -145,13 +149,13 @@ fun LumiQuestModal(
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = SleekGold.copy(alpha = 0.18f),
-                            border = BorderStroke(1.dp, SleekGoldDark.copy(alpha = 0.4f))
+                            border = BorderStroke(1.dp, SleekGold.copy(alpha = 0.45f))
                         ) {
                             Text(
                                 text = "+${quest.rewardPoints} ⭐",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Black,
-                                color = SleekGoldDark,
+                                color = SleekGold,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                 maxLines = 1,
                                 softWrap = false
@@ -173,14 +177,14 @@ fun LumiQuestModal(
                     text = quest.title,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Black,
-                    color = SleekTextDark,
+                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
 
                 Text(
                     text = quest.description,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = SleekTextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(vertical = 10.dp)
                 )
@@ -188,8 +192,8 @@ fun LumiQuestModal(
                 // Timer / Action Pill
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFF8F9FA),
-                    border = BorderStroke(1.dp, SleekSurfaceBorder),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier.padding(vertical = 4.dp)
                 ) {
                     Row(
@@ -201,7 +205,7 @@ fun LumiQuestModal(
                             text = if (secondsLeft > 0) "⏳ ${secondsLeft}s movement timer" else "🎉 Time to complete!",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (secondsLeft > 0) SleekTextDark else SleekEmerald
+                            color = if (secondsLeft > 0) MaterialTheme.colorScheme.onSurface else SleekEmerald
                         )
                     }
                 }
@@ -217,8 +221,8 @@ fun LumiQuestModal(
                     FocusableCard(
                         onClick = onReplayAudio,
                         shape = RoundedCornerShape(16.dp),
-                        backgroundColor = SleekSurface,
-                        unfocusedBorderColor = SleekSurfaceBorder,
+                        backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                         focusedBorderColor = quest.color,
                         modifier = Modifier.weight(1f),
                         testTag = "quest_replay_audio_button"
@@ -226,21 +230,21 @@ fun LumiQuestModal(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 12.dp),
+                                .padding(vertical = 14.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = Icons.Default.VolumeUp,
                                 contentDescription = "Hear Again",
-                                tint = SleekTextDark,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.size(6.dp))
                             Text(
                                 text = stringResource(R.string.break_hear_lumi),
                                 fontWeight = FontWeight.Bold,
-                                color = SleekTextDark,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 13.sp
                             )
                         }
@@ -259,7 +263,7 @@ fun LumiQuestModal(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 12.dp),
+                                .padding(vertical = 14.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -285,7 +289,7 @@ fun LumiQuestModal(
                 OutlinedButton(
                     onClick = onDismiss,
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, SleekSurfaceBorder),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("quest_skip_button")
@@ -294,7 +298,7 @@ fun LumiQuestModal(
                         text = stringResource(R.string.break_skip),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = SleekTextMuted
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

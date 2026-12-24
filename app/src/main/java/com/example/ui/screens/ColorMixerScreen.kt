@@ -6,17 +6,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FormatColorFill
@@ -36,30 +40,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.model.LearningCategory
-import com.example.model.MascotMood
-import com.example.model.VocabularyItem
 import com.example.ui.components.ConfettiCanvas
 import com.example.ui.components.FocusableCard
 import com.example.ui.components.GameOverView
 import com.example.ui.components.LumiMascot
-import com.example.ui.theme.SleekBackground
 import com.example.ui.theme.SleekCoral
-import com.example.ui.theme.SleekEmerald
-import com.example.ui.theme.SleekEmeraldDark
 import com.example.ui.theme.SleekGold
-import com.example.ui.theme.SleekGoldDark
-import com.example.ui.theme.SleekSurface
-import com.example.ui.theme.SleekSurfaceBorder
-import com.example.ui.theme.SleekTextDark
-import com.example.ui.theme.SleekTextMuted
 import com.example.ui.viewmodel.LumiViewModel
 import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ColorMixerScreen(
     viewModel: LumiViewModel,
@@ -103,115 +100,105 @@ fun ColorMixerScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(SleekBackground)
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.TopCenter
     ) {
         val isMobile = maxWidth < 600.dp
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .widthIn(max = 860.dp)
                 .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(
-                    start = if (isMobile) 14.dp else 24.dp,
-                    end = if (isMobile) 14.dp else 24.dp,
-                    top = 8.dp,
-                    bottom = if (isMobile) 90.dp else 110.dp
-                )
+                    start = if (isMobile) 16.dp else 24.dp,
+                    end = if (isMobile) 16.dp else 24.dp,
+                    top = 10.dp,
+                    bottom = if (isMobile) 96.dp else 120.dp
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                FocusableCard(
+                    onClick = onBack,
+                    shape = RoundedCornerShape(16.dp),
+                    backgroundColor = MaterialTheme.colorScheme.surface,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedBorderColor = SleekCoral,
+                    modifier = Modifier.size(48.dp),
+                    testTag = "color_mixer_back_button"
                 ) {
-                    FocusableCard(
-                        onClick = onBack,
-                        shape = RoundedCornerShape(16.dp),
-                        backgroundColor = SleekSurface,
-                        unfocusedBorderColor = SleekSurfaceBorder,
-                        focusedBorderColor = SleekCoral,
-                        testTag = "color_mixer_back_button"
-                    ) {
-                        Box(modifier = Modifier.padding(12.dp), contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = SleekTextDark
-                            )
-                        }
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.button_back),
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
                     }
+                }
 
-                    Column {
-                        Text(
-                            text = "🎨 Color Magic Mixer",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = SleekTextDark
-                        )
-                        Text(
-                            text = "Round $currentRound of $totalRounds",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = SleekCoral
-                        )
-                    }
+                Column {
+                    Text(
+                        text = stringResource(R.string.game_color_mixer_title),
+                        style = if (isMobile) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.shadow_guess_round, currentRound, totalRounds),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SleekCoral
+                    )
                 }
             }
 
             if (!isGameOver) {
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Magic Easel Stage
                 val targetText = targetColorItem.translations[targetLanguage.code] ?: targetColorItem.englishWord
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp),
-                    contentAlignment = Alignment.Center
+                Surface(
+                    shape = RoundedCornerShape(32.dp),
+                    color = paintedColor ?: MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(2.dp, if (paintedColor != null) Color.Transparent else MaterialTheme.colorScheme.outline),
+                    shadowElevation = 6.dp,
+                    modifier = Modifier.size(if (isMobile) 132.dp else 150.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(32.dp),
-                        color = paintedColor ?: SleekSurface,
-                        border = BorderStroke(2.dp, if (paintedColor != null) Color.Transparent else SleekSurfaceBorder),
-                        shadowElevation = 6.dp,
-                        modifier = Modifier.size(150.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.FormatColorFill,
-                                contentDescription = "Color Splash",
-                                tint = if (paintedColor != null) Color.White else SleekTextMuted,
-                                modifier = Modifier.size(72.dp)
-                            )
-                        }
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.FormatColorFill,
+                            contentDescription = "Color Splash",
+                            tint = if (paintedColor != null) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(66.dp)
+                        )
                     }
                 }
 
                 Text(
-                    text = "Pick the bucket for: \"$targetText\"",
-                    fontSize = 22.sp,
+                    text = stringResource(R.string.color_mixer_pick_bucket, targetText),
+                    fontSize = if (isMobile) 20.sp else 22.sp,
                     fontWeight = FontWeight.Black,
-                    color = SleekTextDark,
+                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 12.dp)
+                        .padding(vertical = 14.dp)
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // Paint Buckets Row
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(end = if (isMobile) 85.dp else 0.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                // Wrapping adaptive paint buckets (2 per row on compact phones, up to 4 on wide screens)
+                val maxPerRow = if (isMobile) 2 else 4
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    maxItemsInEachRow = maxPerRow
                 ) {
                     options.forEach { opt ->
                         val targetWord = opt.translations[targetLanguage.code] ?: opt.englishWord
@@ -235,18 +222,18 @@ fun ColorMixerScreen(
                                             isGameOver = true
                                             viewModel.onSessionCompleted("color_mixer", totalRounds, correctCount, 30)
                                         }
-                                    }, 2200)
+                                    }, 2000)
                                 }
                             },
-                            shape = RoundedCornerShape(26.dp),
+                            shape = RoundedCornerShape(24.dp),
                             backgroundColor = Color(opt.colorHex),
                             unfocusedBorderColor = Color(opt.colorHex),
-                            focusedBorderColor = SleekTextDark,
-                            focusedScale = 1.12f,
+                            focusedBorderColor = SleekGold,
+                            focusedScale = 1.08f,
                             elevation = 4.dp,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(160.dp)
+                                .height(if (isMobile) 128.dp else 156.dp)
                                 .testTag("color_bucket_${opt.id}")
                         ) {
                             Box(
@@ -256,11 +243,11 @@ fun ColorMixerScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(text = "🪣", fontSize = 42.sp)
+                                    Text(text = "🪣", fontSize = if (isMobile) 36.sp else 42.sp)
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
                                         text = targetWord,
-                                        fontSize = 18.sp,
+                                        fontSize = if (isMobile) 16.sp else 18.sp,
                                         fontWeight = FontWeight.Black,
                                         color = Color.White,
                                         textAlign = TextAlign.Center
@@ -271,6 +258,7 @@ fun ColorMixerScreen(
                     }
                 }
             } else {
+                Spacer(modifier = Modifier.height(24.dp))
                 GameOverView(
                     correctCount = correctCount,
                     totalRounds = totalRounds,
@@ -289,16 +277,14 @@ fun ColorMixerScreen(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(
-                    end = if (isMobile) 10.dp else 24.dp,
-                    bottom = if (isMobile) 8.dp else 12.dp
-                )
+                .navigationBarsPadding()
+                .padding(end = if (isMobile) 12.dp else 24.dp, bottom = 10.dp)
         ) {
             LumiMascot(
                 mood = mascotMood,
                 isSpeaking = isSpeaking,
                 thoughtBubbleEmoji = mascotBubble,
-                size = if (isMobile) 75.dp else 110.dp,
+                size = if (isMobile) 72.dp else 108.dp,
                 onClick = { viewModel.speakWord(targetColorItem) }
             )
         }
@@ -306,4 +292,3 @@ fun ColorMixerScreen(
         ConfettiCanvas(trigger = confettiTrigger)
     }
 }
-

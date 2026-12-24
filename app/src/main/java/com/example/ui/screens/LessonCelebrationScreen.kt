@@ -18,9 +18,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -128,16 +131,12 @@ fun LessonCelebrationScreen(
     val soundManager = remember { SoundManager.getInstance(context) }
     var selectedChartTab by remember { mutableIntStateOf(0) }
 
-    // Trigger celebration audio and log session completion
+    val colorScheme = MaterialTheme.colorScheme
+
+    // Trigger celebration audio (session already logged by QuizScreen / PronunciationPracticeScreen)
     LaunchedEffect(Unit) {
         soundManager.playLessonCompleteFanfare()
         viewModel.speakLumi("Woohoo! Outstanding effort! You completed the lesson with flying colors!", MascotMood.CELEBRATING)
-        viewModel.onSessionCompleted(
-            gameType = "lesson_celebration",
-            practicedCount = wordsMasteredCount,
-            correctCount = (wordsMasteredCount * accuracyPercent) / 100,
-            durationSeconds = 180
-        )
     }
 
     val pulseTransition = rememberInfiniteTransition(label = "celebration_pulse")
@@ -151,8 +150,8 @@ fun LessonCelebrationScreen(
         label = "star_scale"
     )
 
-    // Build synthesized 7-day dataset for Recharts components
-    val rechartsData = remember(dailyStats, totalMasteredCount, wordsMasteredCount) {
+    // Build real 7-day dataset from Room dailyStats (no fabricated fallback counts)
+    val rechartsData = remember(dailyStats, totalMasteredCount, wordsMasteredCount, accuracyPercent) {
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
         val dayNameFormat = SimpleDateFormat("EEE", Locale.getDefault())
 
@@ -169,11 +168,13 @@ fun LessonCelebrationScreen(
 
         last7Days.mapIndexed { index, (dateStr, dayName) ->
             val stat = statsMap[dateStr]
-            val words = stat?.wordsPracticed ?: if (index == 6) wordsMasteredCount.coerceAtLeast(4) else if (index == 5) 5 else 3
+            val words = stat?.wordsPracticed ?: if (index == 6) wordsMasteredCount else 0
             runningCumulative += words
-            val acc = stat?.accuracy ?: if (index == 6) (accuracyPercent / 100f) else 0.90f
-            val duration = stat?.minutesPracticed ?: ((words * 30) / 60)
-            val profScore = (acc * 60f + (runningCumulative.coerceAtMost(40) * 0.8f) + (index * 2)).toInt().coerceIn(15, 98)
+            val acc = stat?.accuracy ?: if (index == 6) (accuracyPercent / 100f) else 0f
+            val duration = stat?.minutesPracticed ?: 0
+            val profScore = if (words > 0 || runningCumulative > 0) {
+                (acc * 60f + (runningCumulative.coerceAtMost(40) * 0.8f)).toInt().coerceIn(0, 100)
+            } else 0
 
             RechartsDataPoint(
                 label = dateStr,
@@ -181,7 +182,7 @@ fun LessonCelebrationScreen(
                 wordsLearned = words,
                 cumulativeWords = runningCumulative.coerceAtLeast(words),
                 accuracy = acc,
-                durationMinutes = duration.coerceAtLeast(3),
+                durationMinutes = duration,
                 proficiencyScore = profScore
             )
         }
@@ -190,8 +191,9 @@ fun LessonCelebrationScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(SleekBackground)
-            .testTag("lesson_celebration_screen")
+            .background(colorScheme.background)
+            .testTag("lesson_celebration_screen"),
+        contentAlignment = Alignment.TopCenter
     ) {
         // Festive Confetti Particles
         ConfettiCanvas(
@@ -202,8 +204,11 @@ fun LessonCelebrationScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .widthIn(max = 720.dp)
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 24.dp),
+                .padding(horizontal = 20.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
@@ -255,14 +260,14 @@ fun LessonCelebrationScreen(
                     text = stringResource(R.string.celebration_fantastic_job),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Black,
-                    color = SleekTextDark,
+                    color = colorScheme.onBackground,
                     textAlign = TextAlign.Center
                 )
 
                 Text(
                     text = stringResource(R.string.celebration_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = SleekTextMuted,
+                    color = colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                 )
@@ -271,8 +276,8 @@ fun LessonCelebrationScreen(
             // High-Impact Victory Stat Tiles
             Card(
                 shape = RoundedCornerShape(26.dp),
-                colors = CardDefaults.cardColors(containerColor = SleekSurface),
-                border = BorderStroke(1.5.dp, SleekSurfaceBorder),
+                colors = CardDefaults.cardColors(containerColor = colorScheme.surface),
+                border = BorderStroke(1.5.dp, colorScheme.outline),
                 elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -289,17 +294,17 @@ fun LessonCelebrationScreen(
                             text = stringResource(R.string.celebration_results_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Black,
-                            color = SleekTextDark
+                            color = colorScheme.onSurface
                         )
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = SleekEmerald.copy(alpha = 0.15f)
+                            color = SleekEmerald.copy(alpha = 0.16f)
                         ) {
                             Text(
                                 text = stringResource(R.string.celebration_badge_earned, wordsMasteredCount),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = SleekEmeraldDark,
+                                color = SleekEmerald,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
                         }
@@ -337,8 +342,8 @@ fun LessonCelebrationScreen(
             // Recharts-based Visual Progress Summary Section
             Card(
                 shape = RoundedCornerShape(26.dp),
-                colors = CardDefaults.cardColors(containerColor = SleekSurface),
-                border = BorderStroke(1.5.dp, SleekSurfaceBorder),
+                colors = CardDefaults.cardColors(containerColor = colorScheme.surface),
+                border = BorderStroke(1.5.dp, colorScheme.outline),
                 elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -374,7 +379,7 @@ fun LessonCelebrationScreen(
                                 text = stringResource(R.string.celebration_progress_visualization),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Black,
-                                color = SleekTextDark
+                                color = colorScheme.onSurface
                             )
                         }
                     }
@@ -478,8 +483,8 @@ fun LessonCelebrationScreen(
                 OutlinedButton(
                     onClick = onBackHome,
                     shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(1.5.dp, SleekSurfaceBorder),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = SleekTextDark),
+                    border = BorderStroke(1.5.dp, colorScheme.outline),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colorScheme.onSurface),
                     modifier = Modifier
                         .weight(1f)
                         .height(54.dp)
@@ -527,12 +532,14 @@ fun LessonSessionPerformanceBarChart(
     wordsMastered: Int,
     modifier: Modifier = Modifier
 ) {
-    val items = remember(score, accuracyPercent, wordsMastered) {
+    val accuracyLabel = stringResource(R.string.celebration_accuracy)
+    val scoreLabel = stringResource(R.string.celebration_score)
+    val wordsLabel = stringResource(R.string.celebration_words_mastered)
+    val items = remember(score, accuracyPercent, wordsMastered, accuracyLabel, scoreLabel, wordsLabel) {
         listOf(
-            Triple("Accuracy", accuracyPercent.toFloat(), SleekEmerald),
-            Triple("Target Rate", 90f, SleekOcean),
-            Triple("XP Gain", (score.toFloat().coerceAtMost(100f)), SleekGoldDark),
-            Triple("Retention", ((wordsMastered * 20f).coerceAtMost(100f)), SleekPurple)
+            Triple(accuracyLabel, accuracyPercent.toFloat().coerceIn(0f, 100f), SleekEmerald),
+            Triple(scoreLabel, score.toFloat().coerceIn(0f, 100f), SleekGoldDark),
+            Triple(wordsLabel, (wordsMastered * 20f).coerceIn(0f, 100f), SleekPurple)
         )
     }
 
@@ -594,7 +601,7 @@ fun LessonSessionPerformanceBarChart(
                         text = label,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Medium,
-                        color = SleekTextMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
                     Text(
@@ -620,8 +627,8 @@ private fun CelebrationStatTile(
 ) {
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = color.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.3f)),
+        color = color.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.35f)),
         modifier = modifier
     ) {
         Column(
@@ -639,13 +646,13 @@ private fun CelebrationStatTile(
                 text = value,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Black,
-                color = SleekTextDark
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = label,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = SleekTextMuted
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

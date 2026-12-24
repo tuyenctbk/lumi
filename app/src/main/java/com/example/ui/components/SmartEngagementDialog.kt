@@ -47,13 +47,14 @@ fun SmartEngagementDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     Dialog(
         onDismissRequest = onDismiss
     ) {
         Card(
             shape = RoundedCornerShape(28.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White
+                containerColor = colorScheme.surface
             ),
             elevation = CardDefaults.cardElevation(
                 defaultElevation = 12.dp
@@ -71,7 +72,6 @@ fun SmartEngagementDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                // Large visual Lumi Mascot
                 LumiMascot(
                     mood = when (suggestionType) {
                         SmartSuggestionType.RATE_APP -> MascotMood.SUPERSTAR
@@ -82,7 +82,6 @@ fun SmartEngagementDialog(
                     modifier = Modifier.padding(bottom = 16.dp)
                 )
 
-                // Dialog Header Text
                 Text(
                     text = when (suggestionType) {
                         SmartSuggestionType.RATE_APP -> stringResource(R.string.dialog_rate_title)
@@ -91,14 +90,13 @@ fun SmartEngagementDialog(
                     },
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Black,
-                    color = SleekTextDark,
+                    color = colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Dialog Description Text
                 Text(
                     text = when (suggestionType) {
                         SmartSuggestionType.RATE_APP -> stringResource(R.string.dialog_rate_desc)
@@ -106,7 +104,7 @@ fun SmartEngagementDialog(
                         SmartSuggestionType.UPDATE_APP -> stringResource(R.string.dialog_update_desc)
                     },
                     fontSize = 14.sp,
-                    color = SleekTextMuted,
+                    color = colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     lineHeight = 20.sp,
                     modifier = Modifier
@@ -116,7 +114,6 @@ fun SmartEngagementDialog(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // Action buttons row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
@@ -125,17 +122,17 @@ fun SmartEngagementDialog(
                     FocusableCard(
                         onClick = onDismiss,
                         shape = RoundedCornerShape(16.dp),
-                        backgroundColor = Color(0xFFF1F5F9),
-                        unfocusedBorderColor = Color.Transparent,
+                        backgroundColor = colorScheme.surfaceVariant,
+                        unfocusedBorderColor = colorScheme.outline,
                         focusedBorderColor = SleekOcean,
                         testTag = "engagement_dismiss_button"
                     ) {
                         Text(
                             text = stringResource(R.string.button_later),
-                            color = SleekTextMuted,
+                            color = colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                         )
                     }
 
@@ -164,7 +161,7 @@ fun SmartEngagementDialog(
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
                             color = Color.White,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
                         )
                     }
                 }

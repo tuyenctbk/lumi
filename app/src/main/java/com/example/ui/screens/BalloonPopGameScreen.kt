@@ -1,9 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -13,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,20 +25,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,10 +52,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
@@ -75,15 +75,11 @@ import com.example.model.MascotMood
 import com.example.model.VocabularyItem
 import com.example.ui.components.ConfettiCanvas
 import com.example.ui.components.GameOverView
-import com.example.ui.components.LumiLottieReaction
 import com.example.ui.components.LumiMascot
 import com.example.ui.theme.SleekEmerald
 import com.example.ui.theme.SleekGold
 import com.example.ui.theme.SleekOcean
-import com.example.ui.theme.SleekOceanDark
-import com.example.ui.theme.SleekSurface
 import com.example.ui.theme.SleekTextDark
-import com.example.ui.theme.SleekTextMuted
 import com.example.ui.viewmodel.LumiViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -99,14 +95,14 @@ data class BalloonData(
 )
 
 val BalloonPalette = listOf(
-    Color(0xFFFF5252), // Vibrant Red
-    Color(0xFFFF7A00), // Bright Orange
-    Color(0xFFFFC107), // Sunny Yellow
-    Color(0xFF4CAF50), // Fresh Green
-    Color(0xFF00BCD4), // Electric Cyan
-    Color(0xFF3F51B5), // Deep Blue
-    Color(0xFF9C27B0), // Royal Purple
-    Color(0xFFE91E63)  // Playful Pink
+    Color(0xFFFF5252),
+    Color(0xFFFF7A00),
+    Color(0xFFFFC107),
+    Color(0xFF4CAF50),
+    Color(0xFF00BCD4),
+    Color(0xFF3F51B5),
+    Color(0xFF9C27B0),
+    Color(0xFFE91E63)
 )
 
 @Composable
@@ -115,21 +111,27 @@ fun BalloonPopGameScreen(
     onBack: () -> Unit
 ) {
     androidx.activity.compose.BackHandler { onBack() }
-    val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
+    val coroutineScope = rememberCoroutineScope()
     val targetLanguage by viewModel.targetLanguage.collectAsState()
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
     val words = remember { viewModel.getAllWords() }
 
     var currentRound by remember { mutableIntStateOf(1) }
     val totalRounds = 5
     var score by remember { mutableIntStateOf(0) }
+    var correctRounds by remember { mutableIntStateOf(0) }
     var streak by remember { mutableIntStateOf(0) }
+    var isAdvancingRound by remember { mutableStateOf(false) }
     var isGameOver by remember { mutableStateOf(false) }
 
     var targetWord by remember { mutableStateOf<VocabularyItem?>(null) }
     var balloons by remember { mutableStateOf<List<BalloonData>>(emptyList()) }
     var showConfetti by remember { mutableStateOf(false) }
     var reactionState by remember { mutableStateOf<MascotMood?>(null) }
-    var mascotPrompt by remember { mutableStateOf("Pop the matching balloon! 🎈") }
+    val defaultPrompt = stringResource(R.string.game_balloon_pop_prompt)
+    val awesomePopText = stringResource(R.string.game_awesome_pop)
+    val tryAnotherText = stringResource(R.string.game_try_another)
+    var mascotPrompt by remember { mutableStateOf(defaultPrompt) }
 
     fun setupNewRound() {
         if (words.size < 4) return
@@ -148,7 +150,7 @@ fun BalloonPopGameScreen(
         targetWord = roundTarget
         val targetTranslated = roundTarget.translations[targetLanguage.code] ?: roundTarget.englishWord
         mascotPrompt = "Pop: $targetTranslated!"
-        viewModel.speakLumi("Pop the balloon with $targetTranslated", MascotMood.THINKING)
+        viewModel.speakPromptThenWord("Pop the balloon with", roundTarget, MascotMood.THINKING)
     }
 
     LaunchedEffect(words, targetLanguage) {
@@ -158,17 +160,18 @@ fun BalloonPopGameScreen(
     }
 
     fun handleBalloonSelected(balloon: BalloonData) {
-        if (balloon.isPopped || isGameOver) return
+        if (balloon.isPopped || isGameOver || isAdvancingRound) return
         val correct = balloon.wordItem.id == targetWord?.id
 
         if (correct) {
+            isAdvancingRound = true
             score += 10 + (streak * 2)
+            correctRounds++
             streak++
             showConfetti = true
             reactionState = MascotMood.SUPERSTAR
-            mascotPrompt = "Awesome pop! ⭐"
+            mascotPrompt = awesomePopText
 
-            // Mark balloon as popped
             balloons = balloons.map {
                 if (it.id == balloon.id) it.copy(isPopped = true) else it
             }
@@ -178,47 +181,52 @@ fun BalloonPopGameScreen(
 
             if (currentRound >= totalRounds) {
                 isGameOver = true
-                viewModel.onSessionCompleted("balloon_pop", totalRounds, score, 50)
+                isAdvancingRound = false
+                viewModel.onSessionCompleted("balloon_pop", totalRounds, correctRounds, 50)
             } else {
                 currentRound++
-                // Transition to next round after short delay
                 coroutineScope.launch {
                     delay(1200)
                     showConfetti = false
                     reactionState = null
+                    isAdvancingRound = false
                     setupNewRound()
                 }
             }
         } else {
             streak = 0
             reactionState = MascotMood.ENCOURAGING
-            mascotPrompt = "Oops! Try another balloon! 🎈"
-            viewModel.onAnswerGiven(balloon.wordItem.id, isCorrect = false)
+            mascotPrompt = tryAnotherText
+            viewModel.onAnswerGiven(targetWord?.id ?: balloon.wordItem.id, isCorrect = false)
             viewModel.speakLumi("Not quite, try again!", MascotMood.THINKING)
         }
+    }
+
+    val skyColors = if (isDarkMode) {
+        listOf(Color(0xFF0F172A), Color(0xFF1E293B), Color(0xFF142824))
+    } else {
+        listOf(Color(0xFFE0F2FE), Color(0xFFBAE6FD), Color(0xFFF0FDF4))
     }
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFFE0F2FE), // Sky light blue top
-                        Color(0xFFBAE6FD), // Soft horizon
-                        Color(0xFFF0FDF4)  // Meadow green bottom
-                    )
-                )
-            )
+            .background(brush = Brush.verticalGradient(colors = skyColors))
             .statusBarsPadding()
-            .testTag("screen_balloon_pop")
+            .navigationBarsPadding()
+            .testTag("screen_balloon_pop"),
+        contentAlignment = Alignment.TopCenter
     ) {
         val isMobile = maxWidth < 600.dp
+        val isWideLandscape = maxWidth >= 680.dp && maxHeight < 560.dp
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = if (isMobile) 16.dp else 32.dp, vertical = 12.dp)
+                .widthIn(max = 860.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = if (isMobile) 16.dp else 28.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Header Bar
             Row(
@@ -230,14 +238,13 @@ fun BalloonPopGameScreen(
                     IconButton(
                         onClick = onBack,
                         modifier = Modifier
-                            .size(44.dp)
-                            .background(Color.White.copy(alpha = 0.9f), CircleShape)
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f), CircleShape)
                             .testTag("balloon_pop_back_btn")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = SleekTextDark
+                            contentDescription = stringResource(R.string.button_back),
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
 
@@ -248,18 +255,17 @@ fun BalloonPopGameScreen(
                             text = stringResource(R.string.game_balloon_pop_title),
                             fontSize = if (isMobile) 18.sp else 22.sp,
                             fontWeight = FontWeight.Bold,
-                            color = SleekTextDark
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
                             text = stringResource(R.string.game_round_counter, currentRound, totalRounds),
                             fontSize = 12.sp,
-                            color = SleekTextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Medium
                         )
                     }
                 }
 
-                // Score Badge
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = SleekGold,
@@ -294,7 +300,8 @@ fun BalloonPopGameScreen(
 
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = Color.White.copy(alpha = 0.95f),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     shadowElevation = 4.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -306,39 +313,39 @@ fun BalloonPopGameScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
+                            modifier = Modifier.weight(1f),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text(word.emoji, fontSize = if (isMobile) 36.sp else 44.sp)
+                            Text(word.emoji, fontSize = if (isMobile) 34.sp else 42.sp)
                             Column {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     Text(
                                         text = translated,
-                                        fontSize = if (isMobile) 20.sp else 26.sp,
+                                        fontSize = if (isMobile) 20.sp else 24.sp,
                                         fontWeight = FontWeight.Black,
-                                        color = SleekOceanDark
+                                        color = MaterialTheme.colorScheme.secondary
                                     )
                                     IconButton(
                                         onClick = {
-                                            viewModel.speakLumi(translated, MascotMood.TALKING)
-                                        },
-                                        modifier = Modifier.size(32.dp)
+                                            viewModel.speakWord(word)
+                                        }
                                     ) {
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                            contentDescription = "Listen",
+                                            contentDescription = stringResource(R.string.game_listen),
                                             tint = SleekOcean,
-                                            modifier = Modifier.size(20.dp)
+                                            modifier = Modifier.size(22.dp)
                                         )
                                     }
                                 }
                                 Text(
                                     text = word.soundPrompt,
                                     fontSize = 12.sp,
-                                    color = SleekTextMuted,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
@@ -350,7 +357,7 @@ fun BalloonPopGameScreen(
                                 color = SleekEmerald
                             ) {
                                 Text(
-                                    text = "${streak}x Streak! 🔥",
+                                    text = "${streak}x 🔥",
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp,
@@ -362,48 +369,67 @@ fun BalloonPopGameScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Balloons Sky Playfield
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                // 2x2 Floating Balloon Grid
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    balloons.take(2).forEach { balloon ->
-                        InteractiveBalloonItem(
-                            balloon = balloon,
-                            targetLanguageCode = targetLanguage.code,
-                            isMobile = isMobile,
-                            onPop = { handleBalloonSelected(balloon) }
-                        )
-                    }
-                }
-
+            // Non-overlapping adaptive balloon layout: 1x4 on wide landscape, 2x2 Column of Rows otherwise
+            if (isWideLandscape) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .offset(y = if (isMobile) 130.dp else 160.dp),
+                        .padding(vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    balloons.drop(2).take(2).forEach { balloon ->
+                    balloons.forEach { balloon ->
                         InteractiveBalloonItem(
                             balloon = balloon,
                             targetLanguageCode = targetLanguage.code,
-                            isMobile = isMobile,
+                            isCompact = true,
                             onPop = { handleBalloonSelected(balloon) }
                         )
                     }
                 }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        balloons.take(2).forEach { balloon ->
+                            InteractiveBalloonItem(
+                                balloon = balloon,
+                                targetLanguageCode = targetLanguage.code,
+                                isCompact = isMobile,
+                                onPop = { handleBalloonSelected(balloon) }
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        balloons.drop(2).take(2).forEach { balloon ->
+                            InteractiveBalloonItem(
+                                balloon = balloon,
+                                targetLanguageCode = targetLanguage.code,
+                                isCompact = isMobile,
+                                onPop = { handleBalloonSelected(balloon) }
+                            )
+                        }
+                    }
+                }
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Bottom Mascot Prompt
             Row(
@@ -419,28 +445,27 @@ fun BalloonPopGameScreen(
                     size = if (isMobile) 64.dp else 80.dp,
                     onClick = {
                         targetWord?.let {
-                            val trans = it.translations[targetLanguage.code] ?: it.englishWord
-                            viewModel.speakLumi("Pop the balloon with $trans!", MascotMood.HAPPY)
+                            viewModel.speakPromptThenWord("Pop the balloon with", it, MascotMood.HAPPY)
                         }
                     }
                 )
             }
         }
 
-        // Star confetti on correct pop
         if (showConfetti) {
             ConfettiCanvas(trigger = showConfetti, modifier = Modifier.fillMaxSize())
         }
 
-        // Game Over View
         if (isGameOver) {
             GameOverView(
-                correctCount = score,
+                correctCount = correctRounds,
                 totalRounds = totalRounds,
                 onPlayAgain = {
                     score = 0
+                    correctRounds = 0
                     currentRound = 1
                     streak = 0
+                    isAdvancingRound = false
                     isGameOver = false
                     setupNewRound()
                 },
@@ -454,13 +479,13 @@ fun BalloonPopGameScreen(
 fun InteractiveBalloonItem(
     balloon: BalloonData,
     targetLanguageCode: String,
-    isMobile: Boolean,
+    isCompact: Boolean,
     onPop: () -> Unit
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "balloon_float_${balloon.id}")
     val floatAnim by infiniteTransition.animateFloat(
-        initialValue = -8f,
-        targetValue = 8f,
+        initialValue = -6f,
+        targetValue = 6f,
         animationSpec = infiniteRepeatable(
             animation = tween(
                 durationMillis = (1800 + balloon.floatSpeedOffset * 80).toInt(),
@@ -472,8 +497,7 @@ fun InteractiveBalloonItem(
     )
 
     var isFocused by remember { mutableStateOf(false) }
-    val cardScale = if (isFocused) 1.12f else 1f
-
+    val cardScale = if (isFocused) 1.10f else 1f
     val wordText = balloon.wordItem.translations[targetLanguageCode] ?: balloon.wordItem.englishWord
 
     AnimatedVisibility(
@@ -493,12 +517,11 @@ fun InteractiveBalloonItem(
                 ) { onPop() }
                 .testTag("balloon_${balloon.id}")
         ) {
-            // Balloon Oval Body
             Surface(
                 modifier = Modifier
                     .size(
-                        width = if (isMobile) 130.dp else 165.dp,
-                        height = if (isMobile) 150.dp else 190.dp
+                        width = if (isCompact) 128.dp else 156.dp,
+                        height = if (isCompact) 146.dp else 178.dp
                     )
                     .shadow(
                         elevation = if (isFocused) 12.dp else 6.dp,
@@ -506,13 +529,12 @@ fun InteractiveBalloonItem(
                     ),
                 shape = RoundedCornerShape(percent = 50),
                 color = balloon.color,
-                border = if (isFocused) androidx.compose.foundation.BorderStroke(3.dp, SleekGold) else null
+                border = if (isFocused) BorderStroke(3.dp, SleekGold) else null
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    // Balloon Gloss Highlight Shine
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         drawCircle(
                             color = Color.White.copy(alpha = 0.35f),
@@ -521,7 +543,6 @@ fun InteractiveBalloonItem(
                         )
                     }
 
-                    // Content inside balloon
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
@@ -529,32 +550,28 @@ fun InteractiveBalloonItem(
                     ) {
                         Text(
                             text = balloon.wordItem.emoji,
-                            fontSize = if (isMobile) 38.sp else 48.sp
+                            fontSize = if (isCompact) 36.sp else 46.sp
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = Color.White.copy(alpha = 0.92f)
+                            color = Color.White.copy(alpha = 0.94f)
                         ) {
                             Text(
                                 text = wordText,
-                                fontSize = if (isMobile) 13.sp else 16.sp,
+                                fontSize = if (isCompact) 13.sp else 15.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = SleekTextDark,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                maxLines = 1
                             )
                         }
                     }
                 }
             }
 
-            // Balloon Knot & String
-            Canvas(
-                modifier = Modifier
-                    .size(width = 24.dp, height = 28.dp)
-            ) {
-                // Little knot triangle
+            Canvas(modifier = Modifier.size(width = 24.dp, height = 24.dp)) {
                 val knotPath = Path().apply {
                     moveTo(size.width / 2f - 6f, 0f)
                     lineTo(size.width / 2f + 6f, 0f)
@@ -563,12 +580,11 @@ fun InteractiveBalloonItem(
                 }
                 drawPath(knotPath, color = balloon.color)
 
-                // Wavy String
                 val stringPath = Path().apply {
                     moveTo(size.width / 2f, 8f)
                     cubicTo(
                         size.width / 2f - 6f, 14f,
-                        size.width / 2f + 6f, 20f,
+                        size.width / 2f + 6f, 18f,
                         size.width / 2f, size.height
                     )
                 }

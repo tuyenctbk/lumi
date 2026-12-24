@@ -29,11 +29,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -43,6 +45,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -213,12 +216,14 @@ fun StarCatcherGameScreen(
                     listOf(
                         Color(0xFF0F172A),
                         Color(0xFF1E1B4B),
-                        SleekBackground
+                        MaterialTheme.colorScheme.background
                     )
                 )
             )
             .statusBarsPadding()
-            .testTag("star_catcher_game_screen")
+            .navigationBarsPadding()
+            .testTag("star_catcher_game_screen"),
+        contentAlignment = Alignment.TopCenter
     ) {
         if (showConfetti) {
             ConfettiCanvas()
@@ -227,6 +232,7 @@ fun StarCatcherGameScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .widthIn(max = 900.dp)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             // Header Bar
@@ -240,23 +246,23 @@ fun StarCatcherGameScreen(
                 FocusableCard(
                     onClick = onBack,
                     shape = RoundedCornerShape(16.dp),
-                    backgroundColor = SleekSurface.copy(alpha = 0.85f),
-                    unfocusedBorderColor = SleekSurfaceBorder,
+                    backgroundColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                     focusedBorderColor = SleekOcean,
                     testTag = "star_catcher_back_button"
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_back),
                             tint = SleekOcean
                         )
                         Text(
-                            text = "Back",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.button_back),
                             fontWeight = FontWeight.Bold,
                             color = SleekOcean
                         )
@@ -266,7 +272,7 @@ fun StarCatcherGameScreen(
                 // Round & Score Badge
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = SleekSurface.copy(alpha = 0.9f),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                     border = BorderStroke(1.5.dp, SleekGold.copy(alpha = 0.6f))
                 ) {
                     Row(
@@ -281,7 +287,7 @@ fun StarCatcherGameScreen(
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = "Round $currentRound/$totalRounds",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.game_round_counter, currentRound, totalRounds),
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
                             color = SleekGold
@@ -303,8 +309,8 @@ fun StarCatcherGameScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
-                    color = SleekSurface.copy(alpha = 0.92f),
-                    border = BorderStroke(1.5.dp, SleekSurfaceBorder),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
                     shadowElevation = 6.dp
                 ) {
                     Row(
@@ -326,10 +332,10 @@ fun StarCatcherGameScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Catch the falling star with:",
+                                text = androidx.compose.ui.res.stringResource(com.example.R.string.game_star_catcher_target),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = SleekTextMuted
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Row(
@@ -345,7 +351,6 @@ fun StarCatcherGameScreen(
                                 IconButton(
                                     onClick = { viewModel.speakWord(currentTarget) },
                                     modifier = Modifier
-                                        .size(36.dp)
                                         .background(SleekOcean.copy(alpha = 0.15f), CircleShape)
                                         .testTag("star_catcher_speak_button")
                                 ) {
@@ -353,7 +358,7 @@ fun StarCatcherGameScreen(
                                         imageVector = Icons.Default.VolumeUp,
                                         contentDescription = "Speak word",
                                         tint = SleekOcean,
-                                        modifier = Modifier.size(20.dp)
+                                        modifier = Modifier.size(22.dp)
                                     )
                                 }
                             }
@@ -369,7 +374,6 @@ fun StarCatcherGameScreen(
                         .fillMaxWidth()
                         .weight(1f)
                 ) {
-                    val cardCount = options.size
                     val isWideScreen = maxWidth > 600.dp
 
                     Column(
@@ -392,7 +396,7 @@ fun StarCatcherGameScreen(
                                     val cardColor = when {
                                         isAnswerEvaluated && isCorrectTarget -> SleekEmerald
                                         isAnswerEvaluated && isSelected -> SleekCoral
-                                        else -> SleekSurface
+                                        else -> MaterialTheme.colorScheme.surface
                                     }
 
                                     val borderColor = when {
@@ -400,9 +404,6 @@ fun StarCatcherGameScreen(
                                         isAnswerEvaluated && isSelected -> SleekCoral
                                         else -> SleekGold.copy(alpha = 0.7f)
                                     }
-
-                                    val interactionSource = remember { MutableInteractionSource() }
-                                    val isFocused by interactionSource.collectIsFocusedAsState()
 
                                     val infiniteStarTransition = rememberInfiniteTransition(label = "star_twinkle")
                                     val floatY by infiniteStarTransition.animateFloat(
@@ -444,7 +445,7 @@ fun StarCatcherGameScreen(
                                                 text = cardTranslation,
                                                 fontSize = 16.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = if (isAnswerEvaluated && (isCorrectTarget || isSelected)) Color.White else SleekTextDark,
+                                                color = if (isAnswerEvaluated && (isCorrectTarget || isSelected)) Color.White else MaterialTheme.colorScheme.onSurface,
                                                 textAlign = TextAlign.Center,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis

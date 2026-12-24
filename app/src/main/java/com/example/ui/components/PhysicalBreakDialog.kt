@@ -77,12 +77,13 @@ fun PhysicalBreakDialog(
         }
     }
 
+    val colorScheme = MaterialTheme.colorScheme
     Dialog(onDismissRequest = onDismiss) {
         BoxWithConstraints {
             val isCompact = maxWidth < 400.dp
             Card(
                 shape = RoundedCornerShape(32.dp),
-                colors = CardDefaults.cardColors(containerColor = SleekSurface),
+                colors = CardDefaults.cardColors(containerColor = colorScheme.surface),
                 border = BorderStroke(2.dp, quest.color),
                 elevation = CardDefaults.cardElevation(defaultElevation = 16.dp),
                 modifier = Modifier
@@ -95,11 +96,10 @@ fun PhysicalBreakDialog(
                     modifier = Modifier.padding(if (isCompact) 16.dp else 26.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Header Tag
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = quest.color.copy(alpha = 0.15f),
-                        border = BorderStroke(1.dp, quest.color.copy(alpha = 0.3f))
+                        color = quest.color.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, quest.color.copy(alpha = 0.35f))
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -109,14 +109,14 @@ fun PhysicalBreakDialog(
                             Icon(
                                 imageVector = Icons.Default.DirectionsRun,
                                 contentDescription = null,
-                                tint = quest.colorDark,
+                                tint = quest.color,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
                                 text = if (isCompact) "LUMI'S MOVEMENT BREAK" else "LUMI'S ACTIVE MOVEMENT BREAK",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Black,
-                                color = quest.colorDark,
+                                color = quest.color,
                                 letterSpacing = 0.8.sp,
                                 maxLines = 1,
                                 softWrap = false
@@ -124,177 +124,172 @@ fun PhysicalBreakDialog(
                         }
                     }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                // Big Quest Emoji
-                Surface(
-                    shape = RoundedCornerShape(26.dp),
-                    color = quest.color.copy(alpha = 0.12f),
-                    border = BorderStroke(1.5.dp, quest.color.copy(alpha = 0.3f)),
-                    modifier = Modifier.size(95.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(text = quest.emoji, fontSize = 52.sp)
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = quest.title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Black,
-                    color = SleekTextDark,
-                    textAlign = TextAlign.Center
-                )
-
-                Text(
-                    text = quest.description,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = SleekTextMuted,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)
-                )
-
-                // Timer Pill & Stars Badge
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFFFFF9F2),
-                        border = BorderStroke(1.dp, SleekSurfaceBorder)
+                        shape = RoundedCornerShape(26.dp),
+                        color = quest.color.copy(alpha = 0.14f),
+                        border = BorderStroke(1.5.dp, quest.color.copy(alpha = 0.35f)),
+                        modifier = Modifier.size(95.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(text = quest.emoji, fontSize = 52.sp)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Text(
+                        text = quest.title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Black,
+                        color = colorScheme.onSurface,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Text(
+                        text = quest.description,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)
+                    )
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = colorScheme.surfaceVariant,
+                            border = BorderStroke(1.dp, colorScheme.outline)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Schedule,
-                                contentDescription = null,
-                                tint = SleekGoldDark,
-                                modifier = Modifier.size(18.dp)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Schedule,
+                                    contentDescription = null,
+                                    tint = SleekGold,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = if (secondsRemaining > 0) "${secondsRemaining}s" else "Time's Up!",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colorScheme.onSurface
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = SleekGold.copy(alpha = 0.18f),
+                            border = BorderStroke(1.dp, SleekGold.copy(alpha = 0.45f))
+                        ) {
                             Text(
-                                text = if (secondsRemaining > 0) "${secondsRemaining}s" else "Time's Up!",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = SleekGoldDark
+                                text = androidx.compose.ui.res.stringResource(com.example.R.string.physical_break_reward, quest.rewardPoints),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Black,
+                                color = SleekGold,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                             )
                         }
                     }
 
-                    Surface(
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        FocusableCard(
+                            onClick = onReplayAudio,
+                            shape = RoundedCornerShape(20.dp),
+                            backgroundColor = colorScheme.surfaceVariant,
+                            unfocusedBorderColor = colorScheme.outline,
+                            focusedBorderColor = quest.color,
+                            modifier = Modifier.weight(0.35f),
+                            testTag = "physical_break_replay_audio"
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 14.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.VolumeUp,
+                                    contentDescription = "Listen again",
+                                    tint = quest.color
+                                )
+                            }
+                        }
+
+                        FocusableCard(
+                            onClick = onCompleted,
+                            shape = RoundedCornerShape(20.dp),
+                            backgroundColor = SleekEmerald,
+                            unfocusedBorderColor = SleekEmeraldDark,
+                            focusedBorderColor = SleekGold,
+                            focusedScale = 1.06f,
+                            elevation = 4.dp,
+                            modifier = Modifier.weight(0.65f),
+                            testTag = "physical_break_done_button"
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 14.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = null,
+                                    tint = Color.White
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = androidx.compose.ui.res.stringResource(com.example.R.string.break_i_did_it),
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = Color.White
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    FocusableCard(
+                        onClick = onDismiss,
                         shape = RoundedCornerShape(16.dp),
-                        color = SleekGold.copy(alpha = 0.18f),
-                        border = BorderStroke(1.dp, SleekGoldDark.copy(alpha = 0.3f))
+                        backgroundColor = colorScheme.surfaceVariant,
+                        unfocusedBorderColor = colorScheme.outline,
+                        focusedBorderColor = SleekCoral,
+                        focusedScale = 1.04f,
+                        testTag = "physical_break_later_button",
+                        modifier = Modifier.widthIn(min = 120.dp)
                     ) {
                         Text(
-                            text = "+${quest.rewardPoints} Stars ⭐",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Black,
-                            color = SleekGoldDark,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            text = stringResource(R.string.button_later),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp)
                         )
                     }
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Action Buttons
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Re-read Audio Button
-                    FocusableCard(
-                        onClick = onReplayAudio,
-                        shape = RoundedCornerShape(20.dp),
-                        backgroundColor = SleekSurface,
-                        unfocusedBorderColor = SleekSurfaceBorder,
-                        focusedBorderColor = quest.color,
-                        modifier = Modifier.weight(0.35f),
-                        testTag = "physical_break_replay_audio"
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 14.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.VolumeUp,
-                                contentDescription = "Listen again",
-                                tint = quest.colorDark
-                            )
-                        }
-                    }
-
-                    // Complete Button
-                    FocusableCard(
-                        onClick = onCompleted,
-                        shape = RoundedCornerShape(20.dp),
-                        backgroundColor = SleekEmerald,
-                        unfocusedBorderColor = SleekEmeraldDark,
-                        focusedBorderColor = SleekGold,
-                        focusedScale = 1.06f,
-                        elevation = 4.dp,
-                        modifier = Modifier.weight(0.65f),
-                        testTag = "physical_break_done_button"
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 14.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = null,
-                                tint = Color.White
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "I Did It! 🌟",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Black,
-                                color = Color.White
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                FocusableCard(
-                    onClick = onDismiss,
-                    shape = RoundedCornerShape(16.dp),
-                    backgroundColor = SleekSurface,
-                    unfocusedBorderColor = SleekSurfaceBorder,
-                    focusedBorderColor = SleekCoral,
-                    focusedScale = 1.04f,
-                    testTag = "physical_break_later_button",
-                    modifier = Modifier.widthIn(min = 120.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.button_later),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = SleekTextMuted,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 10.dp)
-                    )
                 }
             }
         }
     }
-}
 }

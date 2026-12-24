@@ -97,17 +97,20 @@ fun DailyLearningStreakCanvas(
             dailyStats.take(7).reversed()
         } else {
             val list = dailyStats.toMutableList()
-            val labels = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+            val dayFmt = java.text.SimpleDateFormat("EEE", java.util.Locale.getDefault())
+            val cal = java.util.Calendar.getInstance()
             while (list.size < 7) {
-                val idx = list.size
+                val daysAgo = list.size
+                cal.timeInMillis = System.currentTimeMillis()
+                cal.add(java.util.Calendar.DAY_OF_YEAR, -daysAgo)
                 list.add(
                     DailyLearningStatsEntity(
-                        dateString = "day_$idx",
-                        dayLabel = labels[idx % 7],
-                        wordsPracticed = if (idx < currentStreakDays) 10 + (idx * 2) else 0,
-                        minutesPracticed = if (idx < currentStreakDays) 8 + idx else 0,
-                        isGoalMet = idx < currentStreakDays,
-                        accuracy = 0.95f
+                        dateString = "day_$daysAgo",
+                        dayLabel = dayFmt.format(cal.time),
+                        wordsPracticed = 0,
+                        minutesPracticed = 0,
+                        isGoalMet = false,
+                        accuracy = 0f
                     )
                 )
             }
@@ -144,12 +147,15 @@ fun DailyLearningStreakCanvas(
         label = "flame_wobble"
     )
 
+    val trackBgColor = MaterialTheme.colorScheme.surfaceVariant
+    val emptyBarColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = SleekSurface,
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             if (isFocused) 3.dp else 1.5.dp,
-            if (isFocused) SleekGold else SleekCoral.copy(alpha = 0.3f)
+            if (isFocused) SleekGold else SleekCoral.copy(alpha = 0.35f)
         ),
         shadowElevation = if (isFocused) 8.dp else 4.dp,
         modifier = modifier
@@ -169,6 +175,7 @@ fun DailyLearningStreakCanvas(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -196,7 +203,7 @@ fun DailyLearningStreakCanvas(
                                 text = "$currentStreakDays-Day Streak",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Black,
-                                color = SleekTextDark
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Surface(
@@ -204,7 +211,7 @@ fun DailyLearningStreakCanvas(
                                 color = SleekEmerald.copy(alpha = 0.2f)
                             ) {
                                 Text(
-                                    text = "ACTIVE",
+                                    text = androidx.compose.ui.res.stringResource(com.example.R.string.streak_active_badge),
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = SleekEmerald,
@@ -221,10 +228,12 @@ fun DailyLearningStreakCanvas(
                             },
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
-                            color = SleekTextMuted
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 // Milestone Action Badge
                 Surface(
@@ -239,16 +248,16 @@ fun DailyLearningStreakCanvas(
                         }
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(text = "👑", fontSize = 14.sp)
                         Text(
-                            text = "Milestones",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.streak_milestones_btn),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = SleekGoldDark
+                            color = SleekGold
                         )
                     }
                 }
@@ -310,7 +319,7 @@ fun DailyLearningStreakCanvas(
 
                         // Background pillar track
                         drawRoundRect(
-                            color = Color.Black.copy(alpha = 0.04f),
+                            color = trackBgColor,
                             topLeft = Offset(barLeft, topPadding),
                             size = Size(barWidth, chartHeight),
                             cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
@@ -328,7 +337,7 @@ fun DailyLearningStreakCanvas(
                                 colors = listOf(SleekOcean, Color(0xFF90CAF9))
                             )
                             else -> Brush.verticalGradient(
-                                colors = listOf(Color.LightGray.copy(alpha = 0.4f), Color.LightGray.copy(alpha = 0.2f))
+                                colors = listOf(emptyBarColor, emptyBarColor.copy(alpha = 0.35f))
                             )
                         }
 
@@ -391,14 +400,14 @@ fun DailyLearningStreakCanvas(
                                     text = stat.dayLabel,
                                     fontSize = 11.sp,
                                     fontWeight = if (isToday) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                    color = if (isToday) SleekCoral else if (isGoalMet) SleekTextDark else SleekTextMuted,
+                                    color = if (isToday) SleekCoral else if (isGoalMet) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
                                 )
                                 Text(
                                     text = if (stat.wordsPracticed > 0) "${stat.wordsPracticed}w" else "-",
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = if (isGoalMet) SleekEmerald else SleekTextMuted,
+                                    color = if (isGoalMet) SleekEmerald else MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -413,7 +422,7 @@ fun DailyLearningStreakCanvas(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.03f), RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically
@@ -423,7 +432,7 @@ fun DailyLearningStreakCanvas(
 
                 StatItem(label = "Weekly Words", value = "$totalWordsThisWeek 📚", color = SleekOcean)
                 StatItem(label = "Active Time", value = "${totalMinutesThisWeek}m ⏱️", color = SleekPurple)
-                StatItem(label = "Daily Goal", value = "$dailyGoalWords Words ⭐", color = SleekGoldDark)
+                StatItem(label = "Daily Goal", value = "$dailyGoalWords Words ⭐", color = SleekGold)
             }
         }
     }
@@ -432,7 +441,7 @@ fun DailyLearningStreakCanvas(
 @Composable
 private fun StatItem(label: String, value: String, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = label, fontSize = 10.sp, fontWeight = FontWeight.Medium, color = SleekTextMuted)
+        Text(text = label, fontSize = 10.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(text = value, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = color)
     }
 }

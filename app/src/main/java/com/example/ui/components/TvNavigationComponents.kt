@@ -45,13 +45,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.example.audio.SoundFxHelper
-import com.example.ui.theme.SleekCoral
+import com.example.ui.theme.LumiAppTheme
 import com.example.ui.theme.SleekEmerald
-import com.example.ui.theme.SleekGold
-import com.example.ui.theme.SleekOcean
-import com.example.ui.theme.SleekOceanDark
-import com.example.ui.theme.SleekSurface
-import com.example.ui.theme.SleekSurfaceBorder
 
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalContext
@@ -70,9 +65,9 @@ fun TvFocusableCard(
     modifier: Modifier = Modifier,
     testTag: String = "tv_focusable_card",
     shape: Shape = RoundedCornerShape(24.dp),
-    backgroundColor: Color = SleekSurface,
+    backgroundColor: Color = MaterialTheme.colorScheme.surface,
     focusedBorderColor: Color = SleekEmerald,
-    unfocusedBorderColor: Color = SleekSurfaceBorder,
+    unfocusedBorderColor: Color = MaterialTheme.colorScheme.outline,
     focusedScale: Float = 1.08f,
     elevation: Dp = 4.dp,
     content: @Composable () -> Unit
@@ -87,6 +82,7 @@ fun TvFocusableCard(
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val showFocus = isFocused && (isTvDevice || inputModeManager.inputMode == InputMode.Keyboard)
+    val focusedBg = LumiAppTheme.tvFocus.focusedSurface
 
     // Play subtle audio sound when D-pad lands on this item on TV
     LaunchedEffect(showFocus) {
@@ -104,7 +100,7 @@ fun TvFocusableCard(
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = if (showFocus) Color.White else backgroundColor
+            containerColor = if (showFocus) focusedBg else backgroundColor
         ),
         border = BorderStroke(
             width = if (showFocus) 4.dp else 1.5.dp,

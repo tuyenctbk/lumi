@@ -2,41 +2,38 @@ package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.model.TargetLanguage
-import androidx.compose.foundation.layout.Box
 import com.example.ui.theme.SleekCoral
-import com.example.ui.theme.SleekOcean
 import com.example.ui.theme.SleekEmerald
 import com.example.ui.theme.SleekGold
-import com.example.ui.theme.SleekSurface
-import com.example.ui.theme.SleekSurfaceBorder
-import com.example.ui.theme.SleekTextDark
-import com.example.ui.theme.SleekTextSubtle
-
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Shield
+import com.example.ui.theme.SleekOcean
 
 @Composable
 fun TopBarHeader(
@@ -48,10 +45,15 @@ fun TopBarHeader(
     onNavigateSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val borderColor = MaterialTheme.colorScheme.outline
+    val textPrimary = MaterialTheme.colorScheme.onSurface
+    val textMuted = MaterialTheme.colorScheme.onSurfaceVariant
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 10.dp)
+            .padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 8.dp)
     ) {
         val isCompact = maxWidth < 600.dp
 
@@ -64,13 +66,14 @@ fun TopBarHeader(
                 FocusableCard(
                     onClick = onOpenLanguagePicker,
                     shape = RoundedCornerShape(16.dp),
-                    backgroundColor = SleekSurface,
-                    unfocusedBorderColor = SleekSurfaceBorder,
+                    backgroundColor = surfaceColor,
+                    unfocusedBorderColor = borderColor,
                     focusedBorderColor = SleekEmerald,
+                    modifier = Modifier.heightIn(min = 48.dp),
                     testTag = "language_picker_button"
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -78,8 +81,10 @@ fun TopBarHeader(
                         Text(
                             text = targetLanguage.displayName.substringBefore(" "),
                             fontWeight = FontWeight.Bold,
-                            color = SleekTextDark,
-                            fontSize = 13.sp
+                            color = textPrimary,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -90,24 +95,24 @@ fun TopBarHeader(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = SleekSurface,
-                        border = BorderStroke(1.dp, SleekSurfaceBorder)
+                        color = surfaceColor,
+                        border = BorderStroke(1.dp, borderColor)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Whatshot,
-                                contentDescription = "Streak",
+                                contentDescription = stringResource(R.string.celebration_streak),
                                 tint = SleekCoral,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
-                                text = "$streakDays d",
+                                text = stringResource(R.string.topbar_days_short, streakDays),
                                 fontWeight = FontWeight.Bold,
-                                color = SleekTextDark,
+                                color = textPrimary,
                                 fontSize = 12.sp
                             )
                         }
@@ -115,47 +120,70 @@ fun TopBarHeader(
 
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = SleekSurface,
-                        border = BorderStroke(1.dp, SleekSurfaceBorder)
+                        color = surfaceColor,
+                        border = BorderStroke(1.dp, borderColor)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Star,
-                                contentDescription = "Stars",
+                                contentDescription = stringResource(R.string.celebration_score),
                                 tint = SleekGold,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
                                 text = "$points",
                                 fontWeight = FontWeight.Bold,
-                                color = SleekTextDark,
+                                color = textPrimary,
                                 fontSize = 12.sp
                             )
                         }
                     }
 
-                    if (onNavigateParentHub != null) {
+                    if (onNavigateSettings != null) {
+                        FocusableCard(
+                            onClick = onNavigateSettings,
+                            shape = RoundedCornerShape(14.dp),
+                            backgroundColor = surfaceColor,
+                            unfocusedBorderColor = borderColor,
+                            focusedBorderColor = SleekGold,
+                            modifier = Modifier.size(48.dp),
+                            testTag = "topbar_settings_button"
+                        ) {
+                            Box(
+                                modifier = Modifier.size(48.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Settings,
+                                    contentDescription = stringResource(R.string.home_quick_settings),
+                                    tint = textPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    } else if (onNavigateParentHub != null) {
                         FocusableCard(
                             onClick = onNavigateParentHub,
                             shape = RoundedCornerShape(14.dp),
-                            backgroundColor = SleekSurface,
-                            unfocusedBorderColor = SleekSurfaceBorder,
+                            backgroundColor = surfaceColor,
+                            unfocusedBorderColor = borderColor,
                             focusedBorderColor = SleekOcean,
+                            modifier = Modifier.size(48.dp),
                             testTag = "topbar_parent_hub_button"
                         ) {
                             Box(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                modifier = Modifier.size(48.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Shield,
-                                    contentDescription = "Parents",
+                                    contentDescription = stringResource(R.string.topbar_parents),
                                     tint = SleekOcean,
-                                    modifier = Modifier.size(15.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
@@ -171,9 +199,10 @@ fun TopBarHeader(
                 FocusableCard(
                     onClick = onOpenLanguagePicker,
                     shape = RoundedCornerShape(20.dp),
-                    backgroundColor = SleekSurface,
-                    unfocusedBorderColor = SleekSurfaceBorder,
+                    backgroundColor = surfaceColor,
+                    unfocusedBorderColor = borderColor,
                     focusedBorderColor = SleekEmerald,
+                    modifier = Modifier.heightIn(min = 48.dp),
                     testTag = "language_picker_button"
                 ) {
                     Row(
@@ -186,14 +215,14 @@ fun TopBarHeader(
                             Text(
                                 text = targetLanguage.displayName.substringBefore(" "),
                                 fontWeight = FontWeight.Bold,
-                                color = SleekTextDark,
+                                color = textPrimary,
                                 fontSize = 14.sp
                             )
                             Text(
                                 text = stringResource(R.string.topbar_language),
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = SleekTextSubtle,
+                                color = textMuted,
                                 letterSpacing = 0.8.sp
                             )
                         }
@@ -206,8 +235,8 @@ fun TopBarHeader(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(20.dp),
-                        color = SleekSurface,
-                        border = BorderStroke(1.5.dp, SleekSurfaceBorder),
+                        color = surfaceColor,
+                        border = BorderStroke(1.5.dp, borderColor),
                         shadowElevation = 2.dp
                     ) {
                         Row(
@@ -217,14 +246,14 @@ fun TopBarHeader(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Whatshot,
-                                contentDescription = "Streak",
+                                contentDescription = stringResource(R.string.celebration_streak),
                                 tint = SleekCoral,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "$streakDays Days",
+                                text = stringResource(R.string.topbar_days_format, streakDays),
                                 fontWeight = FontWeight.Bold,
-                                color = SleekTextDark,
+                                color = textPrimary,
                                 fontSize = 14.sp
                             )
                         }
@@ -232,8 +261,8 @@ fun TopBarHeader(
 
                     Surface(
                         shape = RoundedCornerShape(20.dp),
-                        color = SleekSurface,
-                        border = BorderStroke(1.5.dp, SleekSurfaceBorder),
+                        color = surfaceColor,
+                        border = BorderStroke(1.5.dp, borderColor),
                         shadowElevation = 2.dp
                     ) {
                         Row(
@@ -243,14 +272,14 @@ fun TopBarHeader(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Star,
-                                contentDescription = "Stars",
+                                contentDescription = stringResource(R.string.celebration_score),
                                 tint = SleekGold,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = "$points",
                                 fontWeight = FontWeight.Bold,
-                                color = SleekTextDark,
+                                color = textPrimary,
                                 fontSize = 15.sp
                             )
                         }
@@ -260,26 +289,27 @@ fun TopBarHeader(
                         FocusableCard(
                             onClick = onNavigateParentHub,
                             shape = RoundedCornerShape(20.dp),
-                            backgroundColor = SleekSurface,
-                            unfocusedBorderColor = SleekSurfaceBorder,
+                            backgroundColor = surfaceColor,
+                            unfocusedBorderColor = borderColor,
                             focusedBorderColor = SleekOcean,
+                            modifier = Modifier.heightIn(min = 48.dp),
                             testTag = "topbar_parent_hub_button_expanded"
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Shield,
-                                    contentDescription = "Parents",
+                                    contentDescription = stringResource(R.string.topbar_parents),
                                     tint = SleekOcean,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = "Parents",
+                                    text = stringResource(R.string.topbar_parents),
                                     fontWeight = FontWeight.Bold,
-                                    color = SleekTextDark,
+                                    color = textPrimary,
                                     fontSize = 13.sp
                                 )
                             }
@@ -290,19 +320,20 @@ fun TopBarHeader(
                         FocusableCard(
                             onClick = onNavigateSettings,
                             shape = RoundedCornerShape(20.dp),
-                            backgroundColor = SleekSurface,
-                            unfocusedBorderColor = SleekSurfaceBorder,
+                            backgroundColor = surfaceColor,
+                            unfocusedBorderColor = borderColor,
                             focusedBorderColor = SleekGold,
+                            modifier = Modifier.size(48.dp),
                             testTag = "topbar_settings_button_expanded"
                         ) {
                             Box(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                modifier = Modifier.size(48.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Settings,
-                                    contentDescription = "Settings",
-                                    tint = SleekTextDark,
+                                    contentDescription = stringResource(R.string.home_quick_settings),
+                                    tint = textPrimary,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }

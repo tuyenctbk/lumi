@@ -79,7 +79,7 @@ fun StreakCounter(
 
     Surface(
         shape = RoundedCornerShape(22.dp),
-        color = SleekSurface,
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.5.dp, SleekCoral.copy(alpha = 0.35f)),
         shadowElevation = 3.dp,
         modifier = modifier
@@ -97,7 +97,10 @@ fun StreakCounter(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Streak Flame Icon & Badge
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Surface(
                         shape = CircleShape,
                         color = SleekCoral.copy(alpha = 0.15f),
@@ -123,7 +126,7 @@ fun StreakCounter(
                             text = "$currentStreakDays Day Streak",
                             style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.ExtraBold,
-                            color = SleekTextDark
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = if (currentStreakDays >= targetStreakGoal) "7-Day Goal Reached! 🎉" else "$currentStreakDays of $targetStreakGoal Days Goal",
@@ -134,6 +137,8 @@ fun StreakCounter(
                     }
                 }
 
+                Spacer(modifier = Modifier.width(8.dp))
+
                 // Days Badge Pill
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -141,10 +146,10 @@ fun StreakCounter(
                     border = BorderStroke(1.dp, SleekGold)
                 ) {
                     Text(
-                        text = "⭐ Goal: $targetStreakGoal Days",
+                        text = "⭐ ${androidx.compose.ui.res.stringResource(com.example.R.string.streak_goal_days, targetStreakGoal)}",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = SleekTextDark,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
@@ -158,7 +163,7 @@ fun StreakCounter(
                     .fillMaxWidth()
                     .height(14.dp)
                     .clip(RoundedCornerShape(7.dp))
-                    .background(Color.Black.copy(alpha = 0.08f))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Box(
                     modifier = Modifier
@@ -183,9 +188,9 @@ fun StreakCounter(
                     .padding(top = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(text = "Day 1 🌟", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SleekTextMuted)
-                Text(text = "Day 3 🔥", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SleekTextMuted)
-                Text(text = "Day 7 🏆", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = SleekGold)
+                Text(text = "${androidx.compose.ui.res.stringResource(com.example.R.string.streak_day_n, 1)} 🌟", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text = "${androidx.compose.ui.res.stringResource(com.example.R.string.streak_day_n, 3)} 🔥", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text = "${androidx.compose.ui.res.stringResource(com.example.R.string.streak_day_n, 7)} 🏆", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = SleekGold)
             }
         }
     }

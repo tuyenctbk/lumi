@@ -25,10 +25,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -102,11 +107,12 @@ fun PronunciationPracticeScreen(
     androidx.activity.compose.BackHandler { onBack() }
     val context = LocalContext.current
     val targetLanguage by viewModel.targetLanguage.collectAsState()
-    val wordProgressList by viewModel.wordProgressList.collectAsState()
+    val activeCategory by viewModel.activeCategory.collectAsState()
     val enrichedDetailsMap by viewModel.enrichedWordDetails.collectAsState()
+    val sessionStartMs = remember { System.currentTimeMillis() }
 
-    // Pick 5 vocabulary items for practice
-    val practiceItems: List<VocabularyItem> = remember(wordProgressList, targetLanguage) {
+    // Pick 5 vocabulary items stably for practice
+    val practiceItems: List<VocabularyItem> = remember(activeCategory, targetLanguage) {
         viewModel.currentCategoryWords.shuffled().take(5)
     }
 
@@ -243,15 +249,20 @@ fun PronunciationPracticeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(SleekBackground)
-            .testTag("pronunciation_practice_screen")
+            .background(MaterialTheme.colorScheme.background)
+            .testTag("pronunciation_practice_screen"),
+        contentAlignment = Alignment.TopCenter
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(20.dp),
+                .widthIn(max = 640.dp)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Header Bar
             Row(
@@ -262,34 +273,39 @@ fun PronunciationPracticeScreen(
                 FocusableCard(
                     onClick = onBack,
                     shape = RoundedCornerShape(16.dp),
-                    backgroundColor = SleekSurface,
-                    unfocusedBorderColor = SleekSurfaceBorder,
+                    backgroundColor = MaterialTheme.colorScheme.surface,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                     focusedBorderColor = SleekEmerald,
+                    modifier = Modifier.size(48.dp),
                     testTag = "pronunciation_back_button"
                 ) {
-                    Box(modifier = Modifier.padding(12.dp), contentAlignment = Alignment.Center) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = SleekTextDark)
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.button_back),
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
                     }
                 }
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "Pronunciation Lab",
+                        text = stringResource(R.string.pronunciation_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Black,
-                        color = SleekTextDark
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Word ${currentIndex + 1} of ${practiceItems.size}",
+                        text = stringResource(R.string.spelling_bee_word_counter, currentIndex + 1, practiceItems.size),
                         fontSize = 12.sp,
-                        color = SleekTextMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Bold
                     )
                 }
 
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = SleekGold.copy(alpha = 0.15f)
+                    color = SleekGold.copy(alpha = 0.18f)
                 ) {
                     Text(
                         text = "★ $score XP",
@@ -305,28 +321,30 @@ fun PronunciationPracticeScreen(
             currentItem?.let { item ->
                 Card(
                     shape = RoundedCornerShape(28.dp),
-                    colors = CardDefaults.cardColors(containerColor = SleekSurface),
-                    border = BorderStroke(1.5.dp, SleekSurfaceBorder),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
                     elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(24.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(22.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(text = item.emoji, fontSize = 64.sp)
+                        Text(text = item.emoji, fontSize = 62.sp)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = targetTranslation,
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Black,
-                            color = SleekTextDark,
+                            color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         )
                         Text(
                             text = item.englishWord,
                             fontSize = 14.sp,
-                            color = SleekTextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Medium
                         )
 
@@ -334,15 +352,15 @@ fun PronunciationPracticeScreen(
                         if (phonetic.isNotBlank()) {
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
-                                color = com.example.ui.theme.SleekPurple.copy(alpha = 0.12f),
-                                modifier = Modifier.padding(top = 4.dp)
+                                color = com.example.ui.theme.SleekPurple.copy(alpha = 0.16f),
+                                modifier = Modifier.padding(top = 6.dp)
                             ) {
                                 Text(
                                     text = phonetic,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = com.example.ui.theme.SleekPurple,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
                             }
                         }
@@ -361,18 +379,27 @@ fun PronunciationPracticeScreen(
                                 }
                             },
                             shape = RoundedCornerShape(16.dp),
-                            backgroundColor = SleekOcean.copy(alpha = 0.12f),
-                            unfocusedBorderColor = SleekOcean.copy(alpha = 0.3f),
+                            backgroundColor = SleekOcean.copy(alpha = 0.14f),
+                            unfocusedBorderColor = SleekOcean.copy(alpha = 0.35f),
                             focusedBorderColor = SleekOcean,
                             testTag = "listen_native_audio_button"
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(imageVector = Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = SleekOceanDark)
-                                Text(stringResource(R.string.quiz_listen_audio), fontWeight = FontWeight.Bold, color = SleekOceanDark, fontSize = 13.sp)
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.secondary
+                                )
+                                Text(
+                                    stringResource(R.string.quiz_listen_audio),
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    fontSize = 13.sp
+                                )
                             }
                         }
                     }
@@ -383,8 +410,13 @@ fun PronunciationPracticeScreen(
             LumiLottieReaction(
                 isCorrect = isCorrect,
                 streakCount = if (isCorrect == true) 1 else 0,
-                size = 110.dp,
-                customSpeech = if (isListening) "I'm listening! Speak now..." else if (isCorrect == true) "Spot on! Perfect! 🌟" else if (isCorrect == false) "Almost! Try once more! 💪" else "Tap the Mic to speak!"
+                size = 104.dp,
+                customSpeech = when {
+                    isListening -> stringResource(R.string.pronunciation_listening)
+                    isCorrect == true -> stringResource(R.string.pronunciation_spot_on)
+                    isCorrect == false -> stringResource(R.string.pronunciation_almost)
+                    else -> stringResource(R.string.pronunciation_tap_mic)
+                }
             )
 
             // Spoken Transcription & Mic Trigger
@@ -395,18 +427,18 @@ fun PronunciationPracticeScreen(
                 if (spokenText.isNotEmpty()) {
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = if (isCorrect == true) SleekEmerald.copy(alpha = 0.15f) else SleekSurface,
-                        border = BorderStroke(1.dp, if (isCorrect == true) SleekEmerald else SleekSurfaceBorder)
+                        color = if (isCorrect == true) SleekEmerald.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, if (isCorrect == true) SleekEmerald else MaterialTheme.colorScheme.outline)
                     ) {
                         Text(
-                            text = "You said: \"$spokenText\"",
+                            text = stringResource(R.string.pronunciation_you_said, spokenText),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isCorrect == true) SleekEmeraldDark else SleekTextDark,
+                            color = if (isCorrect == true) SleekEmerald else MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
                 }
 
                 if (!hasMicPermission) {
@@ -414,12 +446,13 @@ fun PronunciationPracticeScreen(
                         onClick = { permissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
                         shape = RoundedCornerShape(20.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = SleekCoral),
-                        modifier = Modifier.testTag("grant_mic_permission_button")
+                        modifier = Modifier
+                            .height(50.dp)
+                            .testTag("grant_mic_permission_button")
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(vertical = 4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(imageVector = Icons.Default.MicOff, contentDescription = null)
                             Text(stringResource(R.string.permission_mic), fontWeight = FontWeight.Bold)
@@ -440,7 +473,7 @@ fun PronunciationPracticeScreen(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.Mic,
-                                contentDescription = "Record Speech",
+                                contentDescription = stringResource(R.string.pronunciation_tap_mic),
                                 tint = Color.White,
                                 modifier = Modifier.size(36.dp)
                             )
@@ -457,6 +490,9 @@ fun PronunciationPracticeScreen(
                         spokenText = ""
                         isCorrect = null
                     } else {
+                        val durationSec = ((System.currentTimeMillis() - sessionStartMs) / 1000L).toInt().coerceAtLeast(5)
+                        val correctCount = (score / 20).coerceIn(0, practiceItems.size)
+                        viewModel.onSessionCompleted("pronunciation", practiceItems.size, correctCount, durationSec)
                         onFinishLesson(score, practiceItems.size)
                     }
                 },
@@ -468,7 +504,11 @@ fun PronunciationPracticeScreen(
                     .testTag("pronunciation_next_button")
             ) {
                 Text(
-                    text = if (currentIndex < practiceItems.lastIndex) "Next Word ➔" else "Finish Practice 🎉",
+                    text = if (currentIndex < practiceItems.lastIndex) {
+                        stringResource(R.string.button_next_word)
+                    } else {
+                        stringResource(R.string.pronunciation_finish)
+                    },
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )

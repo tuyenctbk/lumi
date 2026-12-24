@@ -243,10 +243,11 @@ fun LumiMilestoneCelebrationDialog(
         label = "bounce"
     )
 
+    val colorScheme = MaterialTheme.colorScheme
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = Color.White,
+            color = colorScheme.surface,
             border = BorderStroke(3.dp, SleekGold),
             shadowElevation = 16.dp,
             modifier = Modifier
@@ -264,24 +265,22 @@ fun LumiMilestoneCelebrationDialog(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    // Top Celebration Badge
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = SleekGold.copy(alpha = 0.2f),
                         border = BorderStroke(1.dp, SleekGold)
                     ) {
                         Text(
-                            text = "🎉 MILESTONE UNLOCKED 🎉",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.milestone_unlocked_banner),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Black,
-                            color = SleekGoldDark,
+                            color = SleekGold,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Lottie Mascot with Celebration Halo
                     Box(
                         modifier = Modifier.size(150.dp),
                         contentAlignment = Alignment.Center
@@ -308,7 +307,7 @@ fun LumiMilestoneCelebrationDialog(
                         text = milestone.title,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Black,
-                        color = SleekTextDark,
+                        color = colorScheme.onSurface,
                         textAlign = TextAlign.Center
                     )
 
@@ -318,21 +317,20 @@ fun LumiMilestoneCelebrationDialog(
                         text = milestone.description,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
-                        color = SleekTextMuted,
+                        color = colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 8.dp)
                     )
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Bonus Stars Pill
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = SleekCoral.copy(alpha = 0.15f),
                         border = BorderStroke(1.dp, SleekCoral)
                     ) {
                         Text(
-                            text = "+${milestone.bonusStars} Bonus Stars Awarded! ⭐",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.milestone_bonus_stars, milestone.bonusStars),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = SleekCoral,
@@ -342,7 +340,6 @@ fun LumiMilestoneCelebrationDialog(
 
                     Spacer(modifier = Modifier.height(18.dp))
 
-                    // Continue Button
                     Button(
                         onClick = {
                             SoundFxHelper.playStarBurst()
@@ -358,7 +355,7 @@ fun LumiMilestoneCelebrationDialog(
                             .testTag("milestone_continue_button")
                     ) {
                         Text(
-                            text = "Awesome! Keep Learning 🚀",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.milestone_keep_learning),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White

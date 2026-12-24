@@ -60,11 +60,10 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.example.model.TargetLanguage
 import com.example.model.VocabularyItem
+import androidx.compose.material3.minimumInteractiveComponentSize
+import com.example.ui.theme.SleekCoral
 import com.example.ui.theme.SleekEmerald
 import com.example.ui.theme.SleekGold
-import com.example.ui.theme.SleekSurfaceBorder
-import com.example.ui.theme.SleekTextDark
-import com.example.ui.theme.SleekTextMuted
 
 /**
  * VocabularyCard
@@ -127,7 +126,7 @@ fun VocabularyCard(
         targetValue = when {
             showFocus -> primaryColor
             isMastered -> SleekEmerald
-            else -> SleekSurfaceBorder
+            else -> MaterialTheme.colorScheme.outline
         },
         animationSpec = tween(durationMillis = 200),
         label = "tv_dpad_border_anim"
@@ -228,14 +227,14 @@ fun VocabularyCard(
                     } else if (errorCount > 0) {
                         Surface(
                             shape = CircleShape,
-                            color = Color(0xFFFFEBEE),
+                            color = SleekCoral.copy(alpha = 0.16f),
                             modifier = Modifier.padding(end = 4.dp)
                         ) {
                             Text(
                                 text = "⚠️ $errorCount",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFFD32F2F),
+                                color = SleekCoral,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
@@ -246,6 +245,7 @@ fun VocabularyCard(
                         shape = CircleShape,
                         color = if (isFocused) primaryColor else MaterialTheme.colorScheme.surfaceVariant,
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .size(32.dp)
                             .clickable(onClick = onAudioClick)
                     ) {
@@ -325,7 +325,7 @@ fun VocabularyCard(
                     text = targetTranslation,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = SleekTextDark,
+                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -336,7 +336,7 @@ fun VocabularyCard(
                     text = if (phoneticGuide.isNotBlank()) "${item.englishWord} • [$phoneticGuide]" else item.englishWord,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
-                    color = if (isFocused) primaryColor else SleekTextMuted,
+                    color = if (isFocused) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

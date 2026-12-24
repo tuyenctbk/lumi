@@ -23,10 +23,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -96,12 +98,15 @@ fun WordSorterGameScreen(
     androidx.activity.compose.BackHandler { onBack() }
     val coroutineScope = rememberCoroutineScope()
     val targetLanguage by viewModel.targetLanguage.collectAsState()
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
     val allWords = remember { viewModel.getAllWords() }
 
     var currentRound by remember { mutableIntStateOf(1) }
     val totalRounds = 6
     var score by remember { mutableIntStateOf(0) }
+    var correctRounds by remember { mutableIntStateOf(0) }
     var streak by remember { mutableIntStateOf(0) }
+    var isAdvancingRound by remember { mutableStateOf(false) }
     var isGameOver by remember { mutableStateOf(false) }
 
     var categoryA by remember { mutableStateOf(LearningCategory.ANIMALS) }
@@ -128,7 +133,7 @@ fun WordSorterGameScreen(
             currentItem = nextItem
             val trans = nextItem.translations[targetLanguage.code] ?: nextItem.englishWord
             promptMessage = "Where does $trans belong? 🤔"
-            viewModel.speakLumi("Where does $trans belong?", MascotMood.THINKING)
+            viewModel.speakPromptThenWord("Where does this word belong?", nextItem, MascotMood.THINKING)
         }
     }
 
@@ -139,11 +144,14 @@ fun WordSorterGameScreen(
     }
 
     fun handleSort(selectedCategory: LearningCategory) {
+        if (isGameOver || isAdvancingRound) return
         val word = currentItem ?: return
         val isCorrect = word.category == selectedCategory
 
         if (isCorrect) {
+            isAdvancingRound = true
             score += 15 + (streak * 3)
+            correctRounds++
             streak++
             showConfetti = true
             reactionState = MascotMood.SUPERSTAR
@@ -154,13 +162,15 @@ fun WordSorterGameScreen(
 
             if (currentRound >= totalRounds) {
                 isGameOver = true
-                viewModel.onSessionCompleted("word_sorter", totalRounds, score, 60)
+                isAdvancingRound = false
+                viewModel.onSessionCompleted("word_sorter", totalRounds, correctRounds, 60)
             } else {
                 currentRound++
                 coroutineScope.launch {
                     delay(1100)
                     showConfetti = false
                     reactionState = null
+                    isAdvancingRound = false
                     setupRound()
                 }
             }
@@ -173,26 +183,27 @@ fun WordSorterGameScreen(
         }
     }
 
+    val bgGradient = if (isDarkMode) {
+        listOf(Color(0xFF1A1433), Color(0xFF15192B), MaterialTheme.colorScheme.background)
+    } else {
+        listOf(Color(0xFFF3E8FF), Color(0xFFEDE9FE), Color(0xFFF8FAFC))
+    }
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFFF3E8FF), // Lavender top
-                        Color(0xFFEDE9FE), // Soft purple
-                        Color(0xFFF8FAFC)  // Clean white
-                    )
-                )
-            )
+            .background(brush = Brush.verticalGradient(colors = bgGradient))
             .statusBarsPadding()
-            .testTag("screen_word_sorter")
+            .navigationBarsPadding()
+            .testTag("screen_word_sorter"),
+        contentAlignment = Alignment.TopCenter
     ) {
         val isMobile = maxWidth < 600.dp
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .widthIn(max = 860.dp)
                 .padding(horizontal = if (isMobile) 16.dp else 32.dp, vertical = 12.dp)
         ) {
             // Header Bar
@@ -205,14 +216,13 @@ fun WordSorterGameScreen(
                     IconButton(
                         onClick = onBack,
                         modifier = Modifier
-                            .size(44.dp)
-                            .background(Color.White, CircleShape)
+                            .background(MaterialTheme.colorScheme.surface, CircleShape)
                             .testTag("word_sorter_back_btn")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = SleekTextDark
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
 
@@ -223,12 +233,12 @@ fun WordSorterGameScreen(
                             text = stringResource(R.string.game_word_sorter_title),
                             fontSize = if (isMobile) 18.sp else 22.sp,
                             fontWeight = FontWeight.Bold,
-                            color = SleekTextDark
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
                             text = stringResource(R.string.game_round_counter, currentRound, totalRounds),
                             fontSize = 12.sp,
-                            color = SleekTextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -269,9 +279,9 @@ fun WordSorterGameScreen(
 
                 Surface(
                     shape = RoundedCornerShape(24.dp),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.surface,
                     shadowElevation = 6.dp,
-                    border = BorderStroke(2.dp, SleekOcean.copy(alpha = 0.2f)),
+                    border = BorderStroke(2.dp, SleekOcean.copy(alpha = 0.25f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = if (isMobile) 12.dp else 40.dp)
@@ -295,13 +305,12 @@ fun WordSorterGameScreen(
                                 text = translated,
                                 fontSize = if (isMobile) 24.sp else 30.sp,
                                 fontWeight = FontWeight.Black,
-                                color = SleekTextDark
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             IconButton(
                                 onClick = {
-                                    viewModel.speakLumi(translated, MascotMood.TALKING)
-                                },
-                                modifier = Modifier.size(36.dp)
+                                    viewModel.speakWord(item)
+                                }
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.VolumeUp,
@@ -315,7 +324,7 @@ fun WordSorterGameScreen(
                         Text(
                             text = item.phonetic,
                             fontSize = 13.sp,
-                            color = SleekOceanDark,
+                            color = SleekOcean,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -367,8 +376,7 @@ fun WordSorterGameScreen(
                     size = if (isMobile) 68.dp else 84.dp,
                     onClick = {
                         currentItem?.let {
-                            val trans = it.translations[targetLanguage.code] ?: it.englishWord
-                            viewModel.speakLumi("Is $trans in ${categoryA.title} or ${categoryB.title}?", MascotMood.HAPPY)
+                            viewModel.speakPromptThenWord("Sort this word!", it, MascotMood.HAPPY)
                         }
                     }
                 )
@@ -381,12 +389,14 @@ fun WordSorterGameScreen(
 
         if (isGameOver) {
             GameOverView(
-                correctCount = score,
+                correctCount = correctRounds,
                 totalRounds = totalRounds,
                 onPlayAgain = {
                     score = 0
+                    correctRounds = 0
                     currentRound = 1
                     streak = 0
+                    isAdvancingRound = false
                     isGameOver = false
                     setupRound()
                 },
@@ -409,7 +419,7 @@ fun TrainCarDestination(
     TvFocusableCard(
         onClick = onSelect,
         shape = RoundedCornerShape(24.dp),
-        backgroundColor = Color.White,
+        backgroundColor = MaterialTheme.colorScheme.surface,
         unfocusedBorderColor = categoryColor.copy(alpha = 0.35f),
         focusedBorderColor = categoryColor,
         focusedScale = 1.08f,
@@ -451,11 +461,11 @@ fun TrainCarDestination(
                     text = category.title,
                     fontSize = if (isMobile) 14.sp else 17.sp,
                     fontWeight = FontWeight.Bold,
-                    color = SleekTextDark,
+                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = "Load Here ➔",
+                    text = "${androidx.compose.ui.res.stringResource(com.example.R.string.game_word_sorter_load)} ➔",
                     fontSize = 11.sp,
                     color = categoryColor,
                     fontWeight = FontWeight.SemiBold

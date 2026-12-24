@@ -9,10 +9,12 @@ import com.example.ui.viewmodel.LumiViewModel
 @Composable
 fun ParentHubScreen(
     viewModel: LumiViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenSettings: () -> Unit = {}
 ) {
     ParentDashboardScreen(
         viewModel = viewModel,
-        onBack = onBack
+        onBack = onBack,
+        onOpenSettings = onOpenSettings
     )
 }

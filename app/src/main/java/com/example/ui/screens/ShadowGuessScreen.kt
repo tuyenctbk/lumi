@@ -6,16 +6,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
@@ -35,26 +38,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.model.MascotMood
+import com.example.R
 import com.example.model.VocabularyItem
 import com.example.ui.components.ConfettiCanvas
 import com.example.ui.components.FocusableCard
 import com.example.ui.components.GameOverView
 import com.example.ui.components.LumiMascot
-import com.example.ui.theme.SleekBackground
 import com.example.ui.theme.SleekCoral
 import com.example.ui.theme.SleekEmerald
-import com.example.ui.theme.SleekEmeraldDark
-import com.example.ui.theme.SleekGold
-import com.example.ui.theme.SleekGoldDark
-import com.example.ui.theme.SleekSurface
-import com.example.ui.theme.SleekSurfaceBorder
-import com.example.ui.theme.SleekTextDark
-import com.example.ui.theme.SleekTextMuted
 import com.example.ui.viewmodel.LumiViewModel
 import kotlinx.coroutines.delay
 
@@ -101,201 +97,171 @@ fun ShadowGuessScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(SleekBackground)
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.TopCenter
     ) {
         val isMobile = maxWidth < 600.dp
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .widthIn(max = 820.dp)
                 .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(
-                    start = if (isMobile) 14.dp else 24.dp,
-                    end = if (isMobile) 14.dp else 24.dp,
-                    top = 8.dp,
-                    bottom = if (isMobile) 90.dp else 110.dp
-                )
+                    start = if (isMobile) 16.dp else 24.dp,
+                    end = if (isMobile) 16.dp else 24.dp,
+                    top = 10.dp,
+                    bottom = if (isMobile) 96.dp else 120.dp
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                FocusableCard(
+                    onClick = onBack,
+                    shape = RoundedCornerShape(16.dp),
+                    backgroundColor = MaterialTheme.colorScheme.surface,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedBorderColor = SleekEmerald,
+                    modifier = Modifier.size(48.dp),
+                    testTag = "shadow_back_button"
                 ) {
-                    FocusableCard(
-                        onClick = onBack,
-                        shape = RoundedCornerShape(16.dp),
-                        backgroundColor = SleekSurface,
-                        unfocusedBorderColor = SleekSurfaceBorder,
-                        focusedBorderColor = SleekEmerald,
-                        testTag = "shadow_back_button"
-                    ) {
-                        Box(modifier = Modifier.padding(12.dp), contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = SleekTextDark
-                            )
-                        }
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.button_back),
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
                     }
+                }
 
-                    Column {
-                        Text(
-                            text = "👤 Shadow Silhouette Guess",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = SleekTextDark
-                        )
-                        Text(
-                            text = "Round $currentRound of $totalRounds",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = SleekEmerald
-                        )
-                    }
+                Column {
+                    Text(
+                        text = stringResource(R.string.game_shadow_guess_title),
+                        style = if (isMobile) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.shadow_guess_round, currentRound, totalRounds),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SleekEmerald
+                    )
                 }
             }
 
             if (!isGameOver) {
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
-                // Shadow Stage in the Center
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(140.dp),
-                    contentAlignment = Alignment.Center
+                // Shadow Stage
+                Surface(
+                    shape = RoundedCornerShape(32.dp),
+                    color = if (isRevealed) SleekEmerald.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(2.dp, if (isRevealed) SleekEmerald else MaterialTheme.colorScheme.outline),
+                    shadowElevation = 3.dp,
+                    modifier = Modifier.size(if (isMobile) 124.dp else 140.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(32.dp),
-                        color = if (isRevealed) SleekEmerald.copy(alpha = 0.15f) else SleekSurface,
-                        border = BorderStroke(2.dp, if (isRevealed) SleekEmerald else SleekSurfaceBorder),
-                        shadowElevation = 3.dp,
-                        modifier = Modifier.size(130.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            if (isRevealed) {
-                                Text(text = targetItem.emoji, fontSize = 68.sp)
-                            } else {
-                                // Black silhouette effect
-                                Text(
-                                    text = targetItem.emoji,
-                                    fontSize = 68.sp,
-                                    modifier = Modifier.alpha(0.20f)
-                                )
-                            }
-                        }
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = targetItem.emoji,
+                            fontSize = if (isMobile) 62.sp else 70.sp,
+                            modifier = Modifier.alpha(if (isRevealed) 1f else 0.18f)
+                        )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(22.dp))
 
-                // 3 Options
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(end = if (isMobile) 85.dp else 0.dp),
-                    horizontalArrangement = Arrangement.spacedBy(18.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    options.forEach { opt ->
-                        val isSelected = selectedOptionId == opt.id
-                        val isCorrect = opt.id == targetItem.id
-                        val targetWord = opt.translations[targetLanguage.code] ?: opt.englishWord
-
-                        val cardBg = when {
-                            isRevealed && isSelected && isCorrect -> SleekEmerald.copy(alpha = 0.15f)
-                            isRevealed && isSelected && !isCorrect -> SleekCoral.copy(alpha = 0.15f)
-                            else -> SleekSurface
-                        }
-
-                        val borderCol = when {
-                            isRevealed && isSelected && isCorrect -> SleekEmerald
-                            isRevealed && isSelected && !isCorrect -> SleekCoral
-                            else -> SleekEmerald
-                        }
-
-                        val unfocusedBorderCol = when {
-                            isRevealed && isSelected && isCorrect -> SleekEmerald
-                            isRevealed && isSelected && !isCorrect -> SleekCoral
-                            else -> SleekSurfaceBorder
-                        }
-
-                        FocusableCard(
-                            onClick = {
-                                if (!isRevealed) {
-                                    selectedOptionId = opt.id
-                                    isRevealed = true
-                                    val correct = opt.id == targetItem.id
-                                    viewModel.onAnswerGiven(targetItem.id, correct)
-                                    viewModel.speakWord(targetItem)
-                                    if (correct) {
-                                        correctCount++
-                                        confettiTrigger = true
-                                    }
-
-                                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                                        if (currentRound < totalRounds) {
-                                            currentRound++
-                                        } else {
-                                            isGameOver = true
-                                            viewModel.onSessionCompleted("shadow_guess", totalRounds, correctCount, 40)
+                // Full-width non-cramped options (vertical cards on narrow mobile, horizontal row on wider screens)
+                if (isMobile) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        options.forEach { opt ->
+                            ShadowOptionCard(
+                                opt = opt,
+                                targetItem = targetItem,
+                                targetLanguageCode = targetLanguage.code,
+                                selectedOptionId = selectedOptionId,
+                                isRevealed = isRevealed,
+                                isHorizontalRow = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                onSelect = {
+                                    if (!isRevealed) {
+                                        selectedOptionId = opt.id
+                                        isRevealed = true
+                                        val correct = opt.id == targetItem.id
+                                        viewModel.onAnswerGiven(targetItem.id, correct)
+                                        viewModel.speakWord(targetItem)
+                                        if (correct) {
+                                            correctCount++
+                                            confettiTrigger = true
                                         }
-                                    }, 2400)
+                                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                                            if (currentRound < totalRounds) {
+                                                currentRound++
+                                            } else {
+                                                isGameOver = true
+                                                viewModel.onSessionCompleted("shadow_guess", totalRounds, correctCount, 40)
+                                            }
+                                        }, 2000)
+                                    }
                                 }
-                            },
-                            shape = RoundedCornerShape(28.dp),
-                            backgroundColor = cardBg,
-                            unfocusedBorderColor = unfocusedBorderCol,
-                            focusedBorderColor = borderCol,
-                            focusedScale = 1.10f,
-                            elevation = 4.dp,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(220.dp)
-                                .testTag("shadow_option_${opt.id}")
-                        ) {
-                            Box(
+                            )
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        options.forEach { opt ->
+                            ShadowOptionCard(
+                                opt = opt,
+                                targetItem = targetItem,
+                                targetLanguageCode = targetLanguage.code,
+                                selectedOptionId = selectedOptionId,
+                                isRevealed = isRevealed,
+                                isHorizontalRow = false,
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(16.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(22.dp),
-                                        color = Color(opt.colorHex).copy(alpha = 0.12f),
-                                        border = BorderStroke(1.dp, Color(opt.colorHex).copy(alpha = 0.25f)),
-                                        modifier = Modifier.size(80.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Text(text = opt.emoji, fontSize = 42.sp)
+                                    .weight(1f)
+                                    .height(210.dp),
+                                onSelect = {
+                                    if (!isRevealed) {
+                                        selectedOptionId = opt.id
+                                        isRevealed = true
+                                        val correct = opt.id == targetItem.id
+                                        viewModel.onAnswerGiven(targetItem.id, correct)
+                                        viewModel.speakWord(targetItem)
+                                        if (correct) {
+                                            correctCount++
+                                            confettiTrigger = true
                                         }
+                                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                                            if (currentRound < totalRounds) {
+                                                currentRound++
+                                            } else {
+                                                isGameOver = true
+                                                viewModel.onSessionCompleted("shadow_guess", totalRounds, correctCount, 40)
+                                            }
+                                        }, 2000)
                                     }
-
-                                    Spacer(modifier = Modifier.height(12.dp))
-
-                                    Text(
-                                        text = if (isRevealed) targetWord else opt.englishWord,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = SleekTextDark,
-                                        textAlign = TextAlign.Center
-                                    )
                                 }
-                            }
+                            )
                         }
                     }
                 }
             } else {
+                Spacer(modifier = Modifier.height(24.dp))
                 GameOverView(
                     correctCount = correctCount,
                     totalRounds = totalRounds,
@@ -314,16 +280,14 @@ fun ShadowGuessScreen(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(
-                    end = if (isMobile) 10.dp else 24.dp,
-                    bottom = if (isMobile) 8.dp else 12.dp
-                )
+                .navigationBarsPadding()
+                .padding(end = if (isMobile) 12.dp else 24.dp, bottom = 10.dp)
         ) {
             LumiMascot(
                 mood = mascotMood,
                 isSpeaking = isSpeaking,
                 thoughtBubbleEmoji = mascotBubble,
-                size = if (isMobile) 75.dp else 110.dp,
+                size = if (isMobile) 72.dp else 108.dp,
                 onClick = { viewModel.speakLumi("Match the shape to reveal the colors!") }
             )
         }
@@ -332,3 +296,105 @@ fun ShadowGuessScreen(
     }
 }
 
+@Composable
+private fun ShadowOptionCard(
+    opt: VocabularyItem,
+    targetItem: VocabularyItem,
+    targetLanguageCode: String,
+    selectedOptionId: String?,
+    isRevealed: Boolean,
+    isHorizontalRow: Boolean,
+    modifier: Modifier = Modifier,
+    onSelect: () -> Unit
+) {
+    val isSelected = selectedOptionId == opt.id
+    val isCorrect = opt.id == targetItem.id
+    val targetWord = opt.translations[targetLanguageCode] ?: opt.englishWord
+
+    val cardBg = when {
+        isRevealed && isSelected && isCorrect -> SleekEmerald.copy(alpha = 0.2f)
+        isRevealed && isSelected && !isCorrect -> SleekCoral.copy(alpha = 0.2f)
+        else -> MaterialTheme.colorScheme.surface
+    }
+    val borderCol = when {
+        isRevealed && isSelected && isCorrect -> SleekEmerald
+        isRevealed && isSelected && !isCorrect -> SleekCoral
+        else -> SleekEmerald
+    }
+    val unfocusedBorderCol = when {
+        isRevealed && isSelected && isCorrect -> SleekEmerald
+        isRevealed && isSelected && !isCorrect -> SleekCoral
+        else -> MaterialTheme.colorScheme.outline
+    }
+
+    FocusableCard(
+        onClick = onSelect,
+        shape = RoundedCornerShape(24.dp),
+        backgroundColor = cardBg,
+        unfocusedBorderColor = unfocusedBorderCol,
+        focusedBorderColor = borderCol,
+        focusedScale = 1.06f,
+        elevation = 4.dp,
+        modifier = modifier.testTag("shadow_option_${opt.id}")
+    ) {
+        if (isHorizontalRow) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color(opt.colorHex).copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, Color(opt.colorHex).copy(alpha = 0.3f)),
+                    modifier = Modifier.size(62.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(text = opt.emoji, fontSize = 34.sp)
+                    }
+                }
+                Text(
+                    text = if (isRevealed) targetWord else opt.englishWord,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = Color(opt.colorHex).copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, Color(opt.colorHex).copy(alpha = 0.3f)),
+                        modifier = Modifier.size(80.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(text = opt.emoji, fontSize = 42.sp)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Text(
+                        text = if (isRevealed) targetWord else opt.englishWord,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}

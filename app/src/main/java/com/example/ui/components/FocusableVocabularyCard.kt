@@ -29,8 +29,10 @@ import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,6 +52,7 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,14 +61,9 @@ import coil.compose.AsyncImage
 import com.example.audio.SoundFxHelper
 import com.example.model.VocabularyItem
 import com.example.ui.theme.SleekEmerald
-import com.example.ui.theme.SleekEmeraldDark
 import com.example.ui.theme.SleekGold
 import com.example.ui.theme.SleekGoldDark
 import com.example.ui.theme.SleekOcean
-import com.example.ui.theme.SleekSurface
-import com.example.ui.theme.SleekSurfaceBorder
-import com.example.ui.theme.SleekTextDark
-import com.example.ui.theme.SleekTextMuted
 
 enum class CardVisualMode {
     EMOJI,
@@ -95,8 +93,8 @@ fun FocusableVocabularyCard(
     onPlayRealSound: (() -> Unit)? = null,
     focusedScale: Float = 1.08f,
     shape: Shape = RoundedCornerShape(28.dp),
-    backgroundColor: Color = SleekSurface,
-    unfocusedBorderColor: Color = SleekSurfaceBorder,
+    backgroundColor: Color = MaterialTheme.colorScheme.surface,
+    unfocusedBorderColor: Color = MaterialTheme.colorScheme.outline,
     focusedBorderColor: Color = SleekEmerald,
     elevation: Dp = 4.dp,
     testTag: String = "vocab_card_${item.id}"
@@ -166,7 +164,7 @@ fun FocusableVocabularyCard(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(14.dp)
+                .padding(12.dp)
         ) {
             // Mastered Star Badge (Top Right)
             if (isMastered) {
@@ -192,22 +190,30 @@ fun FocusableVocabularyCard(
 
             // Real Sound FX Quick Button (Top Left)
             if (onPlayRealSound != null) {
-                Surface(
-                    shape = CircleShape,
-                    color = SleekOcean.copy(alpha = 0.15f),
-                    border = BorderStroke(1.dp, SleekOcean.copy(alpha = 0.3f)),
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .size(30.dp)
+                        .minimumInteractiveComponentSize()
+                        .size(32.dp)
+                        .clip(CircleShape)
                         .clickable { onPlayRealSound() }
+                        .testTag("vocab_sound_fx_${item.id}")
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.GraphicEq,
-                            contentDescription = "Real Sound Effect",
-                            tint = SleekOcean,
-                            modifier = Modifier.size(16.dp)
-                        )
+                    Surface(
+                        shape = CircleShape,
+                        color = SleekOcean.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, SleekOcean.copy(alpha = 0.35f)),
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.GraphicEq,
+                                contentDescription = "Real Sound Effect",
+                                tint = SleekOcean,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -220,9 +226,9 @@ fun FocusableVocabularyCard(
                 // Visual Asset Area (Emoji, Pixabay Real Photo, or Giphy Motion GIF)
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(0.65f)
-                        .aspectRatio(1f)
-                        .padding(top = 4.dp),
+                        .weight(1f)
+                        .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                        .padding(top = 4.dp, bottom = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     when {
@@ -249,12 +255,12 @@ fun FocusableVocabularyCard(
                         else -> {
                             Surface(
                                 shape = RoundedCornerShape(22.dp),
-                                color = categoryColor.copy(alpha = 0.12f),
-                                border = BorderStroke(1.dp, categoryColor.copy(alpha = 0.25f)),
+                                color = categoryColor.copy(alpha = 0.14f),
+                                border = BorderStroke(1.dp, categoryColor.copy(alpha = 0.28f)),
                                 modifier = Modifier.fillMaxSize()
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Text(text = item.emoji, fontSize = 44.sp)
+                                    Text(text = item.emoji, fontSize = 42.sp)
                                 }
                             }
                         }
@@ -264,19 +270,18 @@ fun FocusableVocabularyCard(
                 // Word Labels & Sound cue
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(bottom = 4.dp)
+                    modifier = Modifier.padding(bottom = 2.dp)
                 ) {
-                    // Target Language Word
                     Text(
                         text = targetWord,
-                        fontSize = 18.sp,
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.Black,
-                        color = SleekTextDark,
+                        color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
 
-                    // Optional English / Bilingual Translation
                     if (isBilingual) {
                         Text(
                             text = item.englishWord,
@@ -285,20 +290,21 @@ fun FocusableVocabularyCard(
                             color = SleekEmerald,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(top = 1.dp),
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    // Playful Sound Cue / Sound prompt
                     if (item.soundPrompt.isNotBlank()) {
                         Text(
                             text = item.soundPrompt,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
-                            color = SleekTextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(top = 2.dp),
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

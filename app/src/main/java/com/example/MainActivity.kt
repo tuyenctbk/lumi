@@ -74,8 +74,64 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val uiPrefs = getSharedPreferences("lumi_ui_prefs", MODE_PRIVATE)
+        if (!viewModel.hasLoadedUiPrefs) {
+            viewModel.setDarkMode(uiPrefs.getBoolean("dark_mode", false))
+            viewModel.setSlowSpeechMode(uiPrefs.getBoolean("slow_speech_mode", false))
+            viewModel.setChildProfile(
+                name = uiPrefs.getString("child_name", "") ?: "",
+                avatar = uiPrefs.getString("child_avatar", "🦊") ?: "🦊"
+            )
+            val savedStickers = uiPrefs.getStringSet("unlocked_stickers", emptySet()) ?: emptySet()
+            viewModel.loadUnlockedStickers(savedStickers.toSet())
+            viewModel.loadClaimedDailyQuests(
+                savedDate = uiPrefs.getString("daily_quests_date", null),
+                claimedIds = (uiPrefs.getStringSet("daily_quests_claimed", emptySet()) ?: emptySet()).toSet()
+            )
+            val savedFavorites = uiPrefs.getStringSet("favorite_word_ids", emptySet()) ?: emptySet()
+            viewModel.loadFavoriteWords(savedFavorites.toSet())
+            viewModel.loadSavedQuestPacksJson(uiPrefs.getString("saved_quest_packs_json", null))
+            viewModel.hasLoadedUiPrefs = true
+        }
         setContent {
             val isDark by viewModel.isDarkMode.collectAsState()
+            val isSlowSpeech by viewModel.isSlowSpeechMode.collectAsState()
+            val childName by viewModel.childName.collectAsState()
+            val childAvatar by viewModel.childAvatar.collectAsState()
+            val unlockedStickers by viewModel.unlockedStickerIds.collectAsState()
+            val dailyQuestsDate by viewModel.dailyQuestsDate.collectAsState()
+            val claimedDailyQuests by viewModel.claimedDailyQuestIds.collectAsState()
+            val favoriteWordIds by viewModel.favoriteWordIds.collectAsState()
+            val savedQuestPacks by viewModel.savedQuestPacks.collectAsState()
+            LaunchedEffect(isDark) {
+                uiPrefs.edit().putBoolean("dark_mode", isDark).apply()
+            }
+            LaunchedEffect(isSlowSpeech) {
+                uiPrefs.edit().putBoolean("slow_speech_mode", isSlowSpeech).apply()
+            }
+            LaunchedEffect(childName, childAvatar) {
+                uiPrefs.edit()
+                    .putString("child_name", childName)
+                    .putString("child_avatar", childAvatar)
+                    .apply()
+            }
+            LaunchedEffect(unlockedStickers) {
+                uiPrefs.edit().putStringSet("unlocked_stickers", unlockedStickers).apply()
+            }
+            LaunchedEffect(dailyQuestsDate, claimedDailyQuests) {
+                uiPrefs.edit()
+                    .putString("daily_quests_date", dailyQuestsDate)
+                    .putStringSet("daily_quests_claimed", claimedDailyQuests)
+                    .apply()
+            }
+            LaunchedEffect(favoriteWordIds) {
+                uiPrefs.edit().putStringSet("favorite_word_ids", favoriteWordIds).apply()
+            }
+            LaunchedEffect(savedQuestPacks) {
+                uiPrefs.edit()
+                    .putString("saved_quest_packs_json", viewModel.serializeSavedQuestPacksJson(savedQuestPacks))
+                    .apply()
+            }
             MyApplicationTheme(darkTheme = isDark) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -127,15 +183,13 @@ fun LumiApp(viewModel: LumiViewModel) {
         }
     }
 
-    val recentSessions by viewModel.recentSessions.collectAsState()
-    var lastSessionsCount by remember { mutableStateOf(-1) }
+    val completedSessionEvents by viewModel.completedSessionEvents.collectAsState()
+    var lastRecordedSessionEvent by remember { mutableStateOf(completedSessionEvents) }
 
-    LaunchedEffect(recentSessions) {
-        if (lastSessionsCount == -1) {
-            lastSessionsCount = recentSessions.size
-        } else if (recentSessions.size > lastSessionsCount) {
+    LaunchedEffect(completedSessionEvents) {
+        if (completedSessionEvents > lastRecordedSessionEvent) {
             engagementManager.recordGameCompleted()
-            lastSessionsCount = recentSessions.size
+            lastRecordedSessionEvent = completedSessionEvents
         }
     }
 
@@ -208,6 +262,20 @@ fun LumiApp(viewModel: LumiViewModel) {
                     )
                 }
 
+                composable("word_library") {
+                    com.example.ui.screens.WordLibraryScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable("game/word_library") {
+                    com.example.ui.screens.WordLibraryScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
                 composable(
                     route = "category/{categoryId}",
                     arguments = listOf(navArgument("categoryId") { type = NavType.StringType })
@@ -218,6 +286,10 @@ fun LumiApp(viewModel: LumiViewModel) {
                         category = category,
                         viewModel = viewModel,
                         onBack = { navController.popBackStack() },
+                        onStartQuiz = {
+                            viewModel.setActiveCategory(category)
+                            navController.navigate("game/quiz")
+                        },
                         animatedVisibilityScope = this,
                         sharedTransitionScope = this@SharedTransitionLayout
                     )
@@ -466,13 +538,15 @@ fun LumiApp(viewModel: LumiViewModel) {
                     navArgument("total") { type = NavType.IntType }
                 )
             ) { backStackEntry ->
-                val score = backStackEntry.arguments?.getInt("score") ?: 100
-                val total = backStackEntry.arguments?.getInt("total") ?: 5
+                val score = backStackEntry.arguments?.getInt("score") ?: 0
+                val total = (backStackEntry.arguments?.getInt("total") ?: 5).coerceAtLeast(1)
+                val correctCount = (score / 20).coerceIn(0, total)
+                val realAccuracy = ((correctCount * 100) / total).coerceIn(0, 100)
                 com.example.ui.screens.LessonCelebrationScreen(
                     viewModel = viewModel,
                     score = score,
-                    wordsMasteredCount = total,
-                    accuracyPercent = 100,
+                    wordsMasteredCount = correctCount,
+                    accuracyPercent = realAccuracy,
                     onContinueNext = {
                         navController.navigate("game/quiz") {
                             popUpTo("home")
@@ -489,9 +563,9 @@ fun LumiApp(viewModel: LumiViewModel) {
             composable("lesson_celebration") {
                 com.example.ui.screens.LessonCelebrationScreen(
                     viewModel = viewModel,
-                    score = 100,
-                    wordsMasteredCount = 5,
-                    accuracyPercent = 100,
+                    score = 0,
+                    wordsMasteredCount = 0,
+                    accuracyPercent = 0,
                     onContinueNext = {
                         navController.navigate("game/quiz") {
                             popUpTo("home")
@@ -569,28 +643,32 @@ fun LumiApp(viewModel: LumiViewModel) {
             composable("parent_hub") {
                 ParentHubScreen(
                     viewModel = viewModel,
-                    onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() },
+                    onOpenSettings = { navController.navigate("settings") }
                 )
             }
 
             composable("game/parent_hub") {
                 ParentHubScreen(
                     viewModel = viewModel,
-                    onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() },
+                    onOpenSettings = { navController.navigate("settings") }
                 )
             }
 
             composable("parent_dashboard") {
                 ParentDashboardScreen(
                     viewModel = viewModel,
-                    onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() },
+                    onOpenSettings = { navController.navigate("settings") }
                 )
             }
 
             composable("game/parent_dashboard") {
                 ParentDashboardScreen(
                     viewModel = viewModel,
-                    onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() },
+                    onOpenSettings = { navController.navigate("settings") }
                 )
             }
 
@@ -604,14 +682,16 @@ fun LumiApp(viewModel: LumiViewModel) {
             composable("settings") {
                 com.example.ui.screens.SettingsScreen(
                     viewModel = viewModel,
-                    onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() },
+                    onOpenParentDashboard = { navController.navigate("parent_dashboard") }
                 )
             }
 
             composable("game/settings") {
                 com.example.ui.screens.SettingsScreen(
                     viewModel = viewModel,
-                    onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() },
+                    onOpenParentDashboard = { navController.navigate("parent_dashboard") }
                 )
             }
         }

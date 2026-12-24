@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,8 +16,11 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -30,6 +34,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -118,199 +123,209 @@ fun MemoryMatchScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = SleekBackground
+        color = MaterialTheme.colorScheme.background
     ) {
-        ConfettiCanvas(trigger = confettiTrigger)
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter
         ) {
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            val gridColumns = if (maxWidth >= 640.dp) 4 else 3
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 760.dp)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                FocusableCard(
-                    onClick = onBack,
-                    shape = CircleShape,
-                    modifier = Modifier.size(48.dp).testTag("memory_match_back_btn")
+                // Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = SleekTextDark)
+                    FocusableCard(
+                        onClick = onBack,
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("memory_match_back_btn")
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.button_back),
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = stringResource(R.string.memory_match_title),
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(R.string.memory_match_pairs, matchedPairs.size, 6),
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = SleekGold.copy(alpha = 0.2f),
+                        border = BorderStroke(1.dp, SleekGold)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.game_score_pts, score),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 14.sp
+                        )
                     }
                 }
 
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = stringResource(R.string.memory_match_title),
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = SleekTextDark
-                    )
-                    Text(
-                        text = stringResource(R.string.memory_match_pairs, matchedPairs.size, 6),
-                        fontSize = 13.sp,
-                        color = SleekTextMuted
-                    )
-                }
+                Spacer(modifier = Modifier.height(16.dp))
 
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = SleekGold.copy(alpha = 0.2f),
-                    border = BorderStroke(1.dp, SleekGold)
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(gridColumns),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentPadding = PaddingValues(vertical = 8.dp)
                 ) {
-                    Text(
-                        text = stringResource(R.string.game_score_pts, score),
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                        fontWeight = FontWeight.Bold,
-                        color = SleekTextDark,
-                        fontSize = 14.sp
-                    )
-                }
-            }
+                    itemsIndexed(cards) { index, card ->
+                        val isFlipped = card.isFlipped || card.isMatched || flippedIndices.contains(index)
+                        val rotation by animateFloatAsState(
+                            targetValue = if (isFlipped) 180f else 0f,
+                            animationSpec = tween(durationMillis = 350),
+                            label = "card_flip_rotation"
+                        )
 
-            Spacer(modifier = Modifier.height(20.dp))
+                        Card(
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (card.isMatched) SleekEmerald.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surface
+                            ),
+                            border = BorderStroke(
+                                2.dp,
+                                if (card.isMatched) SleekEmerald else if (isFlipped) SleekOcean else MaterialTheme.colorScheme.outline
+                            ),
+                            modifier = Modifier
+                                .aspectRatio(0.85f)
+                                .graphicsLayer {
+                                    rotationY = rotation
+                                    cameraDistance = 8 * density
+                                }
+                                .clickable(enabled = !isFlipped && flippedIndices.size < 2) {
+                                    soundManager.playPop()
+                                    flippedIndices.add(index)
 
-            // 3x4 Grid of Cards
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(vertical = 8.dp)
-            ) {
-                itemsIndexed(cards) { index, card ->
-                    val isFlipped = card.isFlipped || card.isMatched || flippedIndices.contains(index)
-                    val rotation by animateFloatAsState(
-                        targetValue = if (isFlipped) 180f else 0f,
-                        animationSpec = tween(durationMillis = 350),
-                        label = "card_flip_rotation"
-                    )
+                                    if (flippedIndices.size == 2) {
+                                        val idx1 = flippedIndices[0]
+                                        val idx2 = flippedIndices[1]
+                                        val card1 = cards[idx1]
+                                        val card2 = cards[idx2]
 
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (card.isMatched) SleekEmerald.copy(alpha = 0.2f) else SleekSurface
-                        ),
-                        border = BorderStroke(
-                            2.dp,
-                            if (card.isMatched) SleekEmerald else if (isFlipped) SleekOcean else SleekSurfaceBorder
-                        ),
-                        modifier = Modifier
-                            .aspectRatio(0.8f)
-                            .graphicsLayer {
-                                rotationY = rotation
-                                cameraDistance = 8 * density
-                            }
-                            .clickable(enabled = !isFlipped && flippedIndices.size < 2) {
-                                soundManager.playPop()
-                                flippedIndices.add(index)
+                                        if (card1.item.id == card2.item.id) {
+                                            cards[idx1] = card1.copy(isMatched = true)
+                                            cards[idx2] = card2.copy(isMatched = true)
+                                            matchedPairs.add(card1.item.id)
+                                            score += 25
+                                            soundManager.playPositiveAnswerChime()
 
-                                if (flippedIndices.size == 2) {
-                                    val idx1 = flippedIndices[0]
-                                    val idx2 = flippedIndices[1]
-                                    val card1 = cards[idx1]
-                                    val card2 = cards[idx2]
+                                            viewModel.speakWord(card1.item)
+                                            viewModel.onAnswerGiven(card1.item.id, true)
 
-                                    if (card1.item.id == card2.item.id) {
-                                        // Match found!
-                                        cards[idx1] = card1.copy(isMatched = true)
-                                        cards[idx2] = card2.copy(isMatched = true)
-                                        matchedPairs.add(card1.item.id)
-                                        score += 25
-                                        soundManager.playPositiveAnswerChime()
+                                            if (matchedPairs.size == 6) {
+                                                confettiTrigger = !confettiTrigger
+                                                viewModel.speakLumi("Hooray! You matched all the cards!", MascotMood.CELEBRATING)
+                                            }
 
-                                        val wordTrans = card1.item.translations[targetLanguage.code] ?: card1.item.englishWord
-                                        viewModel.speakLumi(wordTrans, MascotMood.CELEBRATING)
-                                        viewModel.onAnswerGiven(card1.item.id, true)
-
-                                        if (matchedPairs.size == 6) {
-                                            confettiTrigger = !confettiTrigger
-                                            viewModel.speakLumi("Hooray! You matched all the cards!", MascotMood.CELEBRATING)
+                                            flippedIndices.clear()
+                                        } else {
+                                            soundManager.playEncouragingOops()
                                         }
-
-                                        flippedIndices.clear()
-                                    } else {
-                                        // Not matched, flip back after brief delay
-                                        soundManager.playEncouragingOops()
                                     }
                                 }
-                            }
-                            .testTag("memory_card_$index")
-                    ) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
+                                .testTag("memory_card_$index")
                         ) {
-                            if (rotation > 90f) {
-                                // Front Side (Word or Emoji)
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier.graphicsLayer { rotationY = 180f }
-                                ) {
-                                    if (card.displayType == CardContentDisplay.EMOJI) {
-                                        Text(text = card.item.emoji, fontSize = 40.sp)
-                                    } else {
-                                        val translatedWord = card.item.translations[targetLanguage.code] ?: card.item.englishWord
-                                        Text(
-                                            text = translatedWord.substringBefore("(").trim(),
-                                            fontSize = 16.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = SleekTextDark,
-                                            modifier = Modifier.padding(8.dp)
-                                        )
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (rotation > 90f) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier.graphicsLayer { rotationY = 180f }
+                                    ) {
+                                        if (card.displayType == CardContentDisplay.EMOJI) {
+                                            Text(text = card.item.emoji, fontSize = 38.sp)
+                                        } else {
+                                            val translatedWord = card.item.translations[targetLanguage.code] ?: card.item.englishWord
+                                            Text(
+                                                text = translatedWord.substringBefore("(").trim(),
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.padding(8.dp)
+                                            )
+                                        }
                                     }
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.QuestionMark,
+                                        contentDescription = "Card Back",
+                                        tint = SleekPurple,
+                                        modifier = Modifier.size(32.dp)
+                                    )
                                 }
-                            } else {
-                                // Back Side
-                                Icon(
-                                    imageVector = Icons.Default.QuestionMark,
-                                    contentDescription = "Card Back",
-                                    tint = SleekPurple,
-                                    modifier = Modifier.size(32.dp)
-                                )
                             }
                         }
                     }
                 }
-            }
 
-            // Reset flipped cards if mismatch
-            LaunchedEffect(flippedIndices.size) {
-                if (flippedIndices.size == 2) {
-                    val idx1 = flippedIndices[0]
-                    val idx2 = flippedIndices[1]
-                    if (cards[idx1].item.id != cards[idx2].item.id) {
-                        delay(1000)
-                        flippedIndices.clear()
+                LaunchedEffect(flippedIndices.size) {
+                    if (flippedIndices.size == 2) {
+                        val idx1 = flippedIndices[0]
+                        val idx2 = flippedIndices[1]
+                        if (cards[idx1].item.id != cards[idx2].item.id) {
+                            delay(1000)
+                            flippedIndices.clear()
+                        }
+                    }
+                }
+
+                if (matchedPairs.size == 6) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .testTag("memory_match_finish_btn"),
+                        colors = ButtonDefaults.buttonColors(containerColor = SleekEmerald),
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.game_finish),
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.weight(1f))
-
-            if (matchedPairs.size == 6) {
-                Button(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .testTag("memory_match_finish_btn"),
-                    colors = ButtonDefaults.buttonColors(containerColor = SleekEmerald),
-                    shape = RoundedCornerShape(20.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.game_finish),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
-            }
+            ConfettiCanvas(trigger = confettiTrigger)
         }
     }
 }

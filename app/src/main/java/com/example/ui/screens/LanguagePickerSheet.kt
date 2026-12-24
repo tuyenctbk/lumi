@@ -50,11 +50,12 @@ fun LanguagePickerDialog(
     onLanguageSelected: (TargetLanguage) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(containerColor = SleekSurface),
-            border = BorderStroke(1.5.dp, SleekSurfaceBorder),
+            colors = CardDefaults.cardColors(containerColor = colorScheme.surface),
+            border = BorderStroke(1.5.dp, colorScheme.outline),
             elevation = CardDefaults.cardElevation(defaultElevation = 14.dp),
             modifier = Modifier
                 .fillMaxWidth(0.95f)
@@ -71,35 +72,34 @@ fun LanguagePickerDialog(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = SleekEmerald.copy(alpha = 0.15f),
+                        color = SleekEmerald.copy(alpha = 0.16f),
                         modifier = Modifier.size(32.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.Language,
                                 contentDescription = null,
-                                tint = SleekEmeraldDark,
+                                tint = SleekEmerald,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
                     }
                     Text(
-                        text = "Choose Learning Language",
+                        text = androidx.compose.ui.res.stringResource(com.example.R.string.language_picker_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Black,
-                        color = SleekTextDark
+                        color = colorScheme.onSurface
                     )
                 }
 
                 Text(
-                    text = "Pick the target language you want to learn with Lumi:",
+                    text = androidx.compose.ui.res.stringResource(com.example.R.string.language_picker_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = SleekTextMuted,
+                    color = colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 6.dp, bottom = 12.dp)
                 )
 
-                // Vertically scrollable, spacious language rows (No multi-line character wrapping!)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -115,8 +115,8 @@ fun LanguagePickerDialog(
                                 onDismiss()
                             },
                             shape = RoundedCornerShape(18.dp),
-                            backgroundColor = if (isSelected) Color(0xFFE8FAF3) else Color(0xFFFAF9F6),
-                            unfocusedBorderColor = if (isSelected) SleekEmerald else SleekSurfaceBorder,
+                            backgroundColor = if (isSelected) SleekEmerald.copy(alpha = 0.16f) else colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            unfocusedBorderColor = if (isSelected) SleekEmerald else colorScheme.outline,
                             focusedBorderColor = SleekEmerald,
                             modifier = Modifier.fillMaxWidth(),
                             testTag = "lang_dialog_option_${lang.code}"
@@ -142,14 +142,14 @@ fun LanguagePickerDialog(
                                             text = lang.displayName,
                                             fontSize = 15.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = SleekTextDark,
+                                            color = colorScheme.onSurface,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = "${lang.code.uppercase()} • ${lang.displayName.substringBefore(" ")}",
                                             fontSize = 11.sp,
-                                            color = SleekTextMuted,
+                                            color = colorScheme.onSurfaceVariant,
                                             maxLines = 1
                                         )
                                     }
@@ -172,7 +172,7 @@ fun LanguagePickerDialog(
                                                 modifier = Modifier.size(12.dp)
                                             )
                                             Text(
-                                                text = "Active",
+                                                text = androidx.compose.ui.res.stringResource(com.example.R.string.language_active_badge),
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = Color.White
@@ -190,14 +190,14 @@ fun LanguagePickerDialog(
                 OutlinedButton(
                     onClick = onDismiss,
                     shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.5.dp, SleekSurfaceBorder),
+                    border = BorderStroke(1.5.dp, colorScheme.outline),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("lang_dialog_close")
                 ) {
                     Text(
-                        text = "Close",
-                        color = SleekTextDark,
+                        text = androidx.compose.ui.res.stringResource(com.example.R.string.word_dialog_close),
+                        color = colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     )

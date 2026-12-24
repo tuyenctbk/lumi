@@ -41,6 +41,17 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class SavedQuestPack(
+    val id: String,
+    val topic: String,
+    val emoji: String,
+    val words: List<VocabularyItem>,
+    val savedAtMs: Long = System.currentTimeMillis()
+)
+
 class LumiViewModel(
     private val repository: VocabularyRepository,
     private val speechHelper: SpeechHelper,
@@ -53,16 +64,254 @@ class LumiViewModel(
     private val _enrichedWordDetails = MutableStateFlow<Map<String, EnrichedWordDetails>>(emptyMap())
     val enrichedWordDetails: StateFlow<Map<String, EnrichedWordDetails>> = _enrichedWordDetails.asStateFlow()
 
+    private val _wordDetailsFetched = MutableStateFlow<Set<String>>(emptySet())
+    val wordDetailsFetched: StateFlow<Set<String>> = _wordDetailsFetched.asStateFlow()
+
     private val _wordSentencePairs = MutableStateFlow<Map<String, List<SentencePair>>>(emptyMap())
     val wordSentencePairs: StateFlow<Map<String, List<SentencePair>>> = _wordSentencePairs.asStateFlow()
 
+    private val _isParentModeUnlocked = MutableStateFlow(false)
+    val isParentModeUnlocked: StateFlow<Boolean> = _isParentModeUnlocked.asStateFlow()
+
+    private val _unlockedStickerIds = MutableStateFlow<Set<String>>(emptySet())
+    val unlockedStickerIds: StateFlow<Set<String>> = _unlockedStickerIds.asStateFlow()
+
+    // Kid Profile (local persistence via MainActivity SharedPreferences)
+    private val _childName = MutableStateFlow("")
+    val childName: StateFlow<String> = _childName.asStateFlow()
+
+    private val _childAvatar = MutableStateFlow("🦊")
+    val childAvatar: StateFlow<String> = _childAvatar.asStateFlow()
+
+    // Daily Quest Claims (keyed by today's yyyy-MM-dd date)
+    private val _dailyQuestsDate = MutableStateFlow(todayDateString())
+    val dailyQuestsDate: StateFlow<String> = _dailyQuestsDate.asStateFlow()
+
+    private val _claimedDailyQuestIds = MutableStateFlow<Set<String>>(emptySet())
+    val claimedDailyQuestIds: StateFlow<Set<String>> = _claimedDailyQuestIds.asStateFlow()
+
+    // Favorite Vocabulary Word IDs
+    private val _favoriteWordIds = MutableStateFlow<Set<String>>(emptySet())
+    val favoriteWordIds: StateFlow<Set<String>> = _favoriteWordIds.asStateFlow()
+
+    // Saved Custom Quest Packs
+    private val _savedQuestPacks = MutableStateFlow<List<SavedQuestPack>>(emptyList())
+    val savedQuestPacks: StateFlow<List<SavedQuestPack>> = _savedQuestPacks.asStateFlow()
+
+    // Tracks prefs hydration across process death (survives configuration changes, reloads after process death)
+    internal var hasLoadedUiPrefs: Boolean = false
+
+    // Monotonic counter incremented only when a session completes during the active run
+    private val _completedSessionEvents = MutableStateFlow(0)
+    val completedSessionEvents: StateFlow<Int> = _completedSessionEvents.asStateFlow()
+
+    val isSlowSpeechMode: StateFlow<Boolean> = speechHelper.isSlowSpeechMode
+
+    private fun todayDateString(): String =
+        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+
+    fun setSlowSpeechMode(enabled: Boolean) {
+        speechHelper.setSlowSpeechMode(enabled)
+    }
+
+    fun setChildProfile(name: String, avatar: String) {
+        _childName.value = name.trim().take(24)
+        _childAvatar.value = avatar.ifBlank { "🦊" }
+    }
+
+    fun loadClaimedDailyQuests(savedDate: String?, claimedIds: Set<String>) {
+        val today = todayDateString()
+        if (savedDate == today) {
+            _dailyQuestsDate.value = today
+            _claimedDailyQuestIds.value = claimedIds
+        } else {
+            _dailyQuestsDate.value = today
+            _claimedDailyQuestIds.value = emptySet()
+        }
+    }
+
+    fun claimDailyQuestReward(questId: String, bonusStars: Int): Boolean {
+        val today = todayDateString()
+        if (_dailyQuestsDate.value != today) {
+            _dailyQuestsDate.value = today
+            _claimedDailyQuestIds.value = emptySet()
+        }
+        if (questId in _claimedDailyQuestIds.value) return false
+        _claimedDailyQuestIds.update { it + questId }
+        _points.value += bonusStars
+        SoundFxHelper.playCelebrationFanfare()
+        HapticFeedbackHelper.vibrateCelebration()
+        setMascotMood(MascotMood.SUPERSTAR, 3500)
+        _mascotSpeechBubble.value = "🌟"
+        speakLumi("Woohoo! Daily quest complete! You earned $bonusStars bonus stars!", MascotMood.SUPERSTAR)
+        viewModelScope.launch {
+            val pref = repository.getUserPreferencesSnapshot() ?: userPreferences.value
+            repository.saveUserPreferences(pref.copy(totalStarsEarned = _points.value))
+        }
+        return true
+    }
+
+    fun loadFavoriteWords(ids: Set<String>) {
+        _favoriteWordIds.value = ids
+    }
+
+    fun toggleFavoriteWord(wordId: String) {
+        val isAdding = wordId !in _favoriteWordIds.value
+        _favoriteWordIds.update { current ->
+            if (wordId in current) current - wordId else current + wordId
+        }
+        if (isAdding) {
+            SoundFxHelper.playCorrectChime()
+        } else {
+            SoundFxHelper.playPop()
+        }
+    }
+
+    fun saveQuestPack(topic: String, words: List<VocabularyItem>) {
+        val cleanTopic = topic.trim()
+        if (cleanTopic.isBlank() || words.isEmpty()) return
+        val sanitized = cleanTopic.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), "_").trim('_')
+        val packId = "pack_${sanitized.ifBlank { cleanTopic.hashCode().toUInt().toString(16) }}"
+        val pack = SavedQuestPack(
+            id = packId,
+            topic = cleanTopic,
+            emoji = words.firstOrNull()?.emoji ?: "✨",
+            words = words,
+            savedAtMs = System.currentTimeMillis()
+        )
+        _savedQuestPacks.update { current ->
+            listOf(pack) + current.filterNot { it.id == packId }.take(14)
+        }
+        SoundFxHelper.playCorrectChime()
+    }
+
+    fun deleteQuestPack(packId: String) {
+        _savedQuestPacks.update { current -> current.filterNot { it.id == packId } }
+        SoundFxHelper.playPop()
+    }
+
+    fun loadSavedQuestPacksJson(json: String?) {
+        if (json.isNullOrBlank()) return
+        try {
+            val arr = JSONArray(json)
+            val parsed = mutableListOf<SavedQuestPack>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val wordsArr = obj.optJSONArray("words") ?: continue
+                val words = mutableListOf<VocabularyItem>()
+                for (w in 0 until wordsArr.length()) {
+                    val wObj = wordsArr.getJSONObject(w)
+                    val transObj = wObj.optJSONObject("translations")
+                    val transMap = mutableMapOf<String, String>()
+                    if (transObj != null) {
+                        val keys = transObj.keys()
+                        while (keys.hasNext()) {
+                            val k = keys.next()
+                            transMap[k] = transObj.optString(k)
+                        }
+                    }
+                    val catId = wObj.optString("category", LearningCategory.ANIMALS.id)
+                    val category = LearningCategory.entries.find { it.id == catId } ?: LearningCategory.ANIMALS
+                    words.add(
+                        VocabularyItem(
+                            id = wObj.optString("id", "custom_${i}_$w"),
+                            englishWord = wObj.optString("englishWord", ""),
+                            category = category,
+                            emoji = wObj.optString("emoji", "✨"),
+                            phonetic = wObj.optString("phonetic", ""),
+                            soundPrompt = wObj.optString("soundPrompt", ""),
+                            translations = transMap
+                        )
+                    )
+                }
+                if (words.isNotEmpty()) {
+                    parsed.add(
+                        SavedQuestPack(
+                            id = obj.optString("id", "pack_$i"),
+                            topic = obj.optString("topic", "Custom Quest"),
+                            emoji = obj.optString("emoji", "✨"),
+                            words = words,
+                            savedAtMs = obj.optLong("savedAtMs", System.currentTimeMillis())
+                        )
+                    )
+                }
+            }
+            _savedQuestPacks.value = parsed
+        } catch (_: Exception) {
+            // Gracefully ignore malformed saved JSON
+        }
+    }
+
+    fun serializeSavedQuestPacksJson(packs: List<SavedQuestPack> = _savedQuestPacks.value): String {
+        val arr = JSONArray()
+        for (pack in packs) {
+            val obj = JSONObject()
+            obj.put("id", pack.id)
+            obj.put("topic", pack.topic)
+            obj.put("emoji", pack.emoji)
+            obj.put("savedAtMs", pack.savedAtMs)
+            val wordsArr = JSONArray()
+            for (word in pack.words) {
+                val wObj = JSONObject()
+                wObj.put("id", word.id)
+                wObj.put("englishWord", word.englishWord)
+                wObj.put("category", word.category.id)
+                wObj.put("emoji", word.emoji)
+                wObj.put("phonetic", word.phonetic)
+                wObj.put("soundPrompt", word.soundPrompt)
+                val transObj = JSONObject()
+                for ((k, v) in word.translations) {
+                    transObj.put(k, v)
+                }
+                wObj.put("translations", transObj)
+                wordsArr.put(wObj)
+            }
+            obj.put("words", wordsArr)
+            arr.put(obj)
+        }
+        return arr.toString()
+    }
+
+    fun loadUnlockedStickers(ids: Set<String>) {
+        _unlockedStickerIds.value = ids
+    }
+
+    fun unlockStickerWithStars(stickerId: String, cost: Int, stickerName: String): Boolean {
+        if (stickerId in _unlockedStickerIds.value) return true
+        if (_points.value < cost) return false
+        _points.value = (_points.value - cost).coerceAtLeast(0)
+        _unlockedStickerIds.update { it + stickerId }
+        SoundFxHelper.playCelebrationFanfare()
+        HapticFeedbackHelper.vibrateCelebration()
+        setMascotMood(MascotMood.SUPERSTAR, 3500)
+        _mascotSpeechBubble.value = "🎁"
+        speakLumi("Yay! You unlocked the $stickerName sticker!", MascotMood.SUPERSTAR)
+        viewModelScope.launch {
+            val pref = repository.getUserPreferencesSnapshot() ?: userPreferences.value
+            repository.saveUserPreferences(pref.copy(totalStarsEarned = _points.value))
+        }
+        return true
+    }
+
+    fun unlockParentMode() {
+        _isParentModeUnlocked.value = true
+    }
+
+    fun lockParentMode() {
+        _isParentModeUnlocked.value = false
+    }
+
     fun loadWordDetails(word: String) {
         val clean = word.lowercase().trim()
-        if (clean.isBlank() || _enrichedWordDetails.value.containsKey(clean)) return
+        if (clean.isBlank() || _enrichedWordDetails.value.containsKey(clean) || _wordDetailsFetched.value.contains(clean)) return
         viewModelScope.launch {
-            val details = freeDictionaryRepository.fetchEnrichedWordDetails(clean)
-            if (details != null) {
-                _enrichedWordDetails.update { current -> current + (clean to details) }
+            try {
+                val details = freeDictionaryRepository.fetchEnrichedWordDetails(clean)
+                if (details != null) {
+                    _enrichedWordDetails.update { current -> current + (clean to details) }
+                }
+            } finally {
+                _wordDetailsFetched.update { current -> current + clean }
             }
         }
     }
@@ -192,6 +441,53 @@ class LumiViewModel(
         repository.allVocabulary.filter { it.id in masteredIds }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    // Real Room-backed daily completed lessons count (never hardcoded)
+    val todayLessonsCompleted: StateFlow<Int> = combine(
+        recentSessions,
+        dailyStats
+    ) { sessions, stats ->
+        val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        val todayCal = java.util.Calendar.getInstance()
+        val todayYear = todayCal.get(java.util.Calendar.YEAR)
+        val todayDay = todayCal.get(java.util.Calendar.DAY_OF_YEAR)
+
+        val sessionsToday = sessions.count { session ->
+            val cal = java.util.Calendar.getInstance().apply { timeInMillis = session.timestamp }
+            cal.get(java.util.Calendar.YEAR) == todayYear &&
+                cal.get(java.util.Calendar.DAY_OF_YEAR) == todayDay
+        }
+        val todayStat = stats.find { it.dateString == todayStr }
+        val derivedFromWords = ((todayStat?.wordsPracticed ?: 0) + 2) / 3
+        maxOf(sessionsToday, if ((todayStat?.wordsPracticed ?: 0) > 0) derivedFromWords else 0)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    // Real Room-backed count of words practiced today for Daily Quests
+    val todayWordsPracticed: StateFlow<Int> = dailyStats.map { stats ->
+        val todayStr = todayDateString()
+        stats.find { it.dateString == todayStr }?.wordsPracticed ?: 0
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    // Real Room-backed accuracy percentage across daily stats & word progress
+    val todayAccuracyPercent: StateFlow<Int> = combine(
+        dailyStats,
+        wordProgressList
+    ) { stats, progressList ->
+        val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        val todayStat = stats.find { it.dateString == todayStr }
+        when {
+            todayStat != null && todayStat.wordsPracticed > 0 ->
+                (todayStat.accuracy * 100f).toInt().coerceIn(0, 100)
+            progressList.isNotEmpty() -> {
+                val totalCorrect = progressList.sumOf { it.correctCount }
+                val totalAttempts = progressList.sumOf { it.correctCount + it.errorCount }
+                if (totalAttempts > 0) ((totalCorrect * 100) / totalAttempts).coerceIn(0, 100) else 0
+            }
+            stats.isNotEmpty() ->
+                (stats.map { it.accuracy }.average() * 100.0).toInt().coerceIn(0, 100)
+            else -> 0
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
     // ==========================================
     // Physical Break & Sedentary Reduction State
     // ==========================================
@@ -281,7 +577,7 @@ class LumiViewModel(
         speechHelper.speakLumi("Fantastic moving! You earned ${quest.rewardPoints} bonus stars!")
 
         viewModelScope.launch {
-            val pref = userPreferences.value
+            val pref = repository.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
             repository.saveUserPreferences(
                 pref.copy(
                     totalStarsEarned = _points.value,
@@ -363,13 +659,31 @@ class LumiViewModel(
         }
     }
 
-    fun speakWord(item: VocabularyItem) {
+    fun speakWord(item: VocabularyItem, slowOverride: Boolean? = null) {
         val targetWord = item.translations[_targetLanguage.value.code] ?: item.englishWord
         setMascotMood(MascotMood.TALKING, 2000)
         _mascotSpeechBubble.value = item.emoji
-        speechHelper.speakWord(targetWord, _targetLanguage.value)
+        speechHelper.speakWord(targetWord, _targetLanguage.value, slowOverride = slowOverride)
         viewModelScope.launch {
             delay(2500)
+            if (_mascotSpeechBubble.value == item.emoji) {
+                _mascotSpeechBubble.value = null
+            }
+        }
+    }
+
+    fun speakPromptThenWord(
+        englishIntro: String,
+        item: VocabularyItem,
+        mood: MascotMood = MascotMood.HAPPY,
+        slowOverride: Boolean? = null
+    ) {
+        val targetWord = item.translations[_targetLanguage.value.code] ?: item.englishWord
+        setMascotMood(mood, 3000)
+        _mascotSpeechBubble.value = item.emoji
+        speechHelper.speakPromptThenWord(englishIntro, targetWord, _targetLanguage.value, slowOverride = slowOverride)
+        viewModelScope.launch {
+            delay(3200)
             if (_mascotSpeechBubble.value == item.emoji) {
                 _mascotSpeechBubble.value = null
             }
@@ -430,7 +744,7 @@ class LumiViewModel(
                 setMascotMood(MascotMood.ENCOURAGING, 2200)
             }
 
-            val pref = userPreferences.value
+            val pref = repository.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
             repository.saveUserPreferences(pref.copy(totalStarsEarned = _points.value))
 
             questionsAnsweredCounter++
@@ -441,12 +755,13 @@ class LumiViewModel(
      * Plays triumphant fanfare and awards stars when completing a lesson
      */
     fun onSessionCompleted(gameType: String, practicedCount: Int, correctCount: Int, durationSeconds: Int) {
-        val accuracy = if (practicedCount > 0) correctCount.toFloat() / practicedCount else 1.0f
+        val safePracticed = practicedCount.coerceAtLeast(0)
+        val safeCorrect = if (safePracticed > 0) correctCount.coerceIn(0, safePracticed) else correctCount.coerceAtLeast(0)
+        val accuracy = if (safePracticed > 0) (safeCorrect.toFloat() / safePracticed).coerceIn(0f, 1f) else 1.0f
+        _completedSessionEvents.value += 1
         viewModelScope.launch {
-            repository.logSession(gameType, practicedCount, accuracy, durationSeconds)
-            _points.value += correctCount * 15
-            val pref = userPreferences.value
-            repository.saveUserPreferences(pref.copy(totalStarsEarned = _points.value))
+            repository.logSession(gameType, safePracticed, accuracy, durationSeconds.coerceAtLeast(1))
+            _points.value += safeCorrect * 15
             HapticFeedbackHelper.vibrateCelebration()
             val masteredCount = wordProgressList.value.count { it.isMastered }
             val newlyUnlocked = repository.evaluateAndUnlockAchievements(
@@ -460,6 +775,9 @@ class LumiViewModel(
                 _unlockedBadgeEvent.value = newlyUnlocked.first()
                 _points.value += 50
             }
+
+            val pref = repository.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
+            repository.saveUserPreferences(pref.copy(totalStarsEarned = _points.value))
 
             _quizFeedbackEvent.value = com.example.ui.components.QuizFeedbackType.CELEBRATION
             SoundFxHelper.playLessonCompleteFanfare()
@@ -498,8 +816,12 @@ class LumiViewModel(
         speakLumi(prompt, MascotMood.TALKING)
     }
 
-    fun speakPhraseAloud(phrase: String, targetLanguage: TargetLanguage = _targetLanguage.value) {
-        speechHelper.speakWord(phrase, targetLanguage)
+    fun speakPhraseAloud(
+        phrase: String,
+        targetLanguage: TargetLanguage = _targetLanguage.value,
+        slowOverride: Boolean? = null
+    ) {
+        speechHelper.speakWord(phrase, targetLanguage, slowOverride = slowOverride)
     }
 
     fun dismissUnlockedBadgeEvent() {
@@ -513,11 +835,15 @@ class LumiViewModel(
     fun triggerAchievementBadge(badge: BadgeEntity) {
         _unlockedBadgeEvent.value = badge
         _points.value += 50
+        viewModelScope.launch {
+            val pref = repository.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
+            repository.saveUserPreferences(pref.copy(totalStarsEarned = _points.value))
+        }
     }
 
     fun recordDailyPractice(wordsPracticed: Int, accuracy: Float, durationSeconds: Int) {
         viewModelScope.launch {
-            repository.recordDailyActivity(wordsPracticed, accuracy, durationSeconds)
+            repository.recordDailyActivity(wordsPracticed, accuracy.coerceIn(0f, 1f), durationSeconds)
             val masteredCount = wordProgressList.value.count { it.isMastered }
             val newlyUnlocked = repository.evaluateAndUnlockAchievements(
                 masteredCount = masteredCount,
@@ -528,6 +854,8 @@ class LumiViewModel(
             if (newlyUnlocked.isNotEmpty() && _unlockedBadgeEvent.value == null) {
                 _unlockedBadgeEvent.value = newlyUnlocked.first()
                 _points.value += 50
+                val pref = repository.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
+                repository.saveUserPreferences(pref.copy(totalStarsEarned = _points.value))
             }
         }
     }
@@ -603,6 +931,10 @@ class LumiViewModel(
         _points.value += milestone.bonusStars
         setMascotMood(MascotMood.SUPERSTAR, 5000L)
         _mascotSpeechBubble.value = "🎉"
+        viewModelScope.launch {
+            val pref = repository.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
+            repository.saveUserPreferences(pref.copy(totalStarsEarned = _points.value))
+        }
     }
 
     fun dismissMilestone() {
@@ -638,6 +970,7 @@ class LumiViewModel(
     override fun onCleared() {
         super.onCleared()
         periodicBreakJob?.cancel()
+        speechHelper.stop()
     }
 
     class Factory(

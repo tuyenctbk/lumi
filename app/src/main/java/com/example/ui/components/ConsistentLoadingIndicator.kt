@@ -70,7 +70,7 @@ import com.example.ui.theme.SleekTextMuted
 @Composable
 fun ConsistentLoadingIndicator(
     modifier: Modifier = Modifier,
-    message: String = "Fetching lessons with Gemini AI...",
+    message: String = "Loading Lumi lessons...",
     subMessage: String? = "Personalizing vocabulary & interactive games",
     size: Dp = 56.dp,
     strokeWidth: Dp = 4.5.dp,
@@ -92,8 +92,8 @@ fun ConsistentLoadingIndicator(
 
     Card(
         shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = SleekSurface),
-        border = BorderStroke(1.5.dp, SleekSurfaceBorder),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
         modifier = modifier
             .fillMaxWidth(0.88f)
@@ -108,7 +108,7 @@ fun ConsistentLoadingIndicator(
                 Surface(
                     shape = CircleShape,
                     color = SleekGold.copy(alpha = 0.15f),
-                    border = BorderStroke(1.dp, SleekGoldDark.copy(alpha = 0.3f)),
+                    border = BorderStroke(1.dp, SleekGold.copy(alpha = 0.4f)),
                     modifier = Modifier.padding(bottom = 16.dp)
                 ) {
                     Row(
@@ -119,14 +119,14 @@ fun ConsistentLoadingIndicator(
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
                             contentDescription = null,
-                            tint = SleekGoldDark,
+                            tint = SleekGold,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "AI Curriculum Engine",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.loading_engine_label),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = SleekGoldDark
+                            color = SleekGold
                         )
                     }
                 }
@@ -166,7 +166,7 @@ fun ConsistentLoadingIndicator(
                 text = message,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = SleekTextDark,
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
 
@@ -175,7 +175,7 @@ fun ConsistentLoadingIndicator(
                 Text(
                     text = subMessage,
                     style = MaterialTheme.typography.bodySmall,
-                    color = SleekTextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
             }
@@ -188,14 +188,14 @@ fun ConsistentLoadingIndicator(
  */
 @Composable
 fun FullscreenLoadingView(
-    message: String = "Fetching lessons with Gemini AI...",
+    message: String = "Loading Lumi lessons...",
     modifier: Modifier = Modifier
 ) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxSize()
-            .background(SleekBackground)
+            .background(MaterialTheme.colorScheme.background)
             .padding(24.dp)
             .testTag("fullscreen_loading_view")
     ) {

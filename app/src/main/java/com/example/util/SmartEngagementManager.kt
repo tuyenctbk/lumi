@@ -33,7 +33,7 @@ class SmartEngagementManager(private val context: Context) {
         private const val KEY_LAST_PROMPT_LAUNCH_COUNT = "last_prompt_launch_count"
         private const val KEY_RATE_DISMISS_COUNT = "rate_dismiss_count"
         private const val KEY_SHARE_DISMISS_COUNT = "share_dismiss_count"
-        private const val KEY_SIMULATED_UPDATE_AVAILABLE = "simulated_update_available"
+        private const val KEY_UPDATE_AVAILABLE = "update_available"
 
         // Minimum time interval between any auto popups (14 days = 1,209,600,000 ms to avoid user disruption)
         private const val MIN_PROMPT_INTERVAL_MS = 14 * 24 * 60 * 60 * 1000L
@@ -81,7 +81,7 @@ class SmartEngagementManager(private val context: Context) {
     }
 
     fun setUpdateAvailable(isAvailable: Boolean) {
-        prefs.edit().putBoolean(KEY_SIMULATED_UPDATE_AVAILABLE, isAvailable).apply()
+        prefs.edit().putBoolean(KEY_UPDATE_AVAILABLE, isAvailable).apply()
     }
 
     var totalPromptsShown: Int
@@ -151,7 +151,7 @@ class SmartEngagementManager(private val context: Context) {
             }
         }
 
-        val updateAvailable = prefs.getBoolean(KEY_SIMULATED_UPDATE_AVAILABLE, false)
+        val updateAvailable = prefs.getBoolean(KEY_UPDATE_AVAILABLE, false)
 
         // On Android TV leanback devices, suppress mobile sharing / rate prompts and only show updates if available
         val isTv = context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) ||
@@ -200,9 +200,13 @@ class SmartEngagementManager(private val context: Context) {
             )
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        context.startActivity(Intent.createChooser(shareIntent, "Share Lumi with friends").apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        })
+        try {
+            context.startActivity(Intent.createChooser(shareIntent, "Share Lumi").apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
+        } catch (_: Exception) {
+            // Device has no share handler (e.g., restricted TV profile)
+        }
     }
 
     fun executeRateApp() {
@@ -218,11 +222,15 @@ class SmartEngagementManager(private val context: Context) {
         try {
             context.startActivity(marketIntent)
         } catch (_: Exception) {
-            val webUri = Uri.parse("https://play.google.com/store/apps/details?id=$appPackageName")
-            val webIntent = Intent(Intent.ACTION_VIEW, webUri).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                val webUri = Uri.parse("https://play.google.com/store/apps/details?id=$appPackageName")
+                val webIntent = Intent(Intent.ACTION_VIEW, webUri).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(webIntent)
+            } catch (_: Exception) {
+                // No Play Store or browser available
             }
-            context.startActivity(webIntent)
         }
     }
 
@@ -239,11 +247,15 @@ class SmartEngagementManager(private val context: Context) {
         try {
             context.startActivity(marketIntent)
         } catch (_: Exception) {
-            val webUri = Uri.parse("https://play.google.com/store/apps/details?id=$appPackageName")
-            val webIntent = Intent(Intent.ACTION_VIEW, webUri).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                val webUri = Uri.parse("https://play.google.com/store/apps/details?id=$appPackageName")
+                val webIntent = Intent(Intent.ACTION_VIEW, webUri).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(webIntent)
+            } catch (_: Exception) {
+                // No Play Store or browser available
             }
-            context.startActivity(webIntent)
         }
     }
 }

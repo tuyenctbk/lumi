@@ -1,11 +1,8 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,14 +13,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -32,21 +29,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Hearing
-import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.RecordVoiceOver
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,12 +46,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -71,23 +60,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.audio.SoundFxHelper
 import com.example.model.LearningCategory
 import com.example.model.MascotMood
-import com.example.model.TargetLanguage
-import com.example.ui.components.DailyLearningStreakCanvas
+import androidx.annotation.StringRes
 import com.example.ui.components.FocusableCard
-import com.example.ui.components.LearningMilestoneType
 import com.example.ui.components.GlobalLoadingWrapper
+import com.example.ui.components.KidProfileDialog
 import com.example.ui.components.LumiMascot
 import com.example.ui.components.LumiMilestoneCelebrationDialog
 import com.example.ui.components.LumiQuestModal
-import com.example.ui.components.ParentalGate
-import com.example.ui.components.PhysicalBreakDialog
-import com.example.ui.components.ProgressSummary
+import com.example.ui.components.MinimalWelcomeProgressCard
 import com.example.ui.components.TopBarHeader
 import com.example.ui.components.TvFocusableCard
-import com.example.ui.components.TvShelfRow
-import com.example.ui.theme.SleekBackground
 import com.example.ui.theme.SleekCoral
 import com.example.ui.theme.SleekCoralDark
 import com.example.ui.theme.SleekEmerald
@@ -97,21 +82,26 @@ import com.example.ui.theme.SleekGoldDark
 import com.example.ui.theme.SleekOcean
 import com.example.ui.theme.SleekOceanDark
 import com.example.ui.theme.SleekPurple
-import com.example.ui.theme.SleekSurface
-import com.example.ui.theme.SleekSurfaceBorder
-import com.example.ui.theme.SleekTextDark
-import com.example.ui.theme.SleekTextMuted
-import com.example.ui.theme.SleekTextSubtle
 import com.example.ui.viewmodel.LumiViewModel
+
+enum class GameCategoryFilter {
+    FEATURED,
+    LISTEN_SPEAK,
+    WORDS_QUIZ,
+    ARCADE_FUN,
+    ALL
+}
 
 data class GameShowItem(
     val id: String,
-    val title: String,
-    val subtitle: String,
+    @StringRes val titleRes: Int,
+    @StringRes val subtitleRes: Int,
     val icon: ImageVector,
     val color: Color,
     val colorDark: Color,
-    val badge: String
+    val badge: String,
+    val filterCategory: GameCategoryFilter = GameCategoryFilter.ARCADE_FUN,
+    val isFeatured: Boolean = false
 )
 
 @Composable
@@ -128,149 +118,195 @@ fun HomeScreen(
     val mascotMood by viewModel.mascotMood.collectAsState()
     val mascotBubble by viewModel.mascotSpeechBubble.collectAsState()
     val isSpeaking by viewModel.isSpeaking.collectAsState()
-    val bilingualMode by viewModel.bilingualMode.collectAsState()
     val points by viewModel.points.collectAsState()
     val streakDays by viewModel.streakDays.collectAsState()
     val dailyStats by viewModel.dailyStats.collectAsState()
+    val todayLessonsCompleted by viewModel.todayLessonsCompleted.collectAsState()
+    val todayWordsPracticed by viewModel.todayWordsPracticed.collectAsState()
+    val childName by viewModel.childName.collectAsState()
+    val childAvatar by viewModel.childAvatar.collectAsState()
+    val claimedDailyQuestIds by viewModel.claimedDailyQuestIds.collectAsState()
+    val favoriteWordIds by viewModel.favoriteWordIds.collectAsState()
     val activeMilestone by viewModel.activeMilestone.collectAsState()
+    val wordProgressList by viewModel.wordProgressList.collectAsState()
 
     val activeBreakQuest by viewModel.activePhysicalBreak.collectAsState()
     val isBreakVisible by viewModel.isPhysicalBreakVisible.collectAsState()
-    val userPreferences by viewModel.userPreferences.collectAsState()
     val missedWords by viewModel.missedWords.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
 
+    var selectedGameFilter by remember { mutableStateOf(GameCategoryFilter.FEATURED) }
+    var showKidProfileDialog by remember { mutableStateOf(false) }
+
+    val masteryByCategory = remember(wordProgressList) {
+        val masteredIds = wordProgressList.filter { it.isMastered }.map { it.wordId }.toSet()
+        LearningCategory.entries.associateWith { category ->
+            val words = viewModel.getWordsForCategory(category)
+            Pair(words.count { it.id in masteredIds }, words.size)
+        }
+    }
+
     val gameShows = remember {
         listOf(
             GameShowItem(
-                id = "mystery_spotlight",
-                title = "Mystery Spotlight",
-                subtitle = "Flashlight Discovery",
-                icon = Icons.Default.Search,
-                color = SleekGold,
-                colorDark = Color(0xFFD99B16),
-                badge = "Show #1"
-            ),
-            GameShowItem(
-                id = "sound_match",
-                title = "Sound & Word Match",
-                subtitle = "Listen & Pop!",
-                icon = Icons.Default.Hearing,
+                id = "quiz",
+                titleRes = R.string.game_title_quiz,
+                subtitleRes = R.string.game_sub_quiz,
+                icon = Icons.Default.AutoAwesome,
                 color = SleekEmerald,
                 colorDark = SleekEmeraldDark,
-                badge = "Show #2"
-            ),
-            GameShowItem(
-                id = "shadow_guess",
-                title = "Shadow Silhouette",
-                subtitle = "Guess the Creature",
-                icon = Icons.Default.Visibility,
-                color = SleekPurple,
-                colorDark = Color(0xFF5B1AA8),
-                badge = "Show #3"
-            ),
-            GameShowItem(
-                id = "movement_quest",
-                title = "Movement Quest",
-                subtitle = "Physical Fun Break",
-                icon = Icons.AutoMirrored.Filled.DirectionsRun,
-                color = SleekOcean,
-                colorDark = SleekOceanDark,
-                badge = "Active!"
-            ),
-            GameShowItem(
-                id = "color_mixer",
-                title = "Color Magic Mixer",
-                subtitle = "Paint with Words",
-                icon = Icons.Default.Palette,
-                color = SleekCoral,
-                colorDark = SleekCoralDark,
-                badge = "Show #4"
+                badge = "🔥",
+                filterCategory = GameCategoryFilter.WORDS_QUIZ,
+                isFeatured = true
             ),
             GameShowItem(
                 id = "find_it",
-                title = "Find It Audio Matching",
-                subtitle = "Listen to Lumi & Tap!",
+                titleRes = R.string.game_title_find_it,
+                subtitleRes = R.string.game_sub_find_it,
                 icon = Icons.Default.Hearing,
                 color = SleekOcean,
                 colorDark = SleekOceanDark,
-                badge = "NEW!"
-            ),
-            GameShowItem(
-                id = "quiz",
-                title = "Quiz Challenge",
-                subtitle = "Multiple-Choice Fun",
-                icon = Icons.Default.AutoAwesome,
-                color = SleekEmerald,
-                colorDark = SleekEmeraldDark,
-                badge = "HOT!"
-            ),
-            GameShowItem(
-                id = "spelling_bee",
-                title = "Spelling Bee Builder",
-                subtitle = "Unscramble Letters",
-                icon = Icons.Default.AutoAwesome,
-                color = SleekGold,
-                colorDark = SleekGoldDark,
-                badge = "NEW!"
+                badge = "🔎",
+                filterCategory = GameCategoryFilter.LISTEN_SPEAK,
+                isFeatured = true
             ),
             GameShowItem(
                 id = "memory_match",
-                title = "Memory Card Flip",
-                subtitle = "Match Picture Pairs",
+                titleRes = R.string.game_title_memory_match,
+                subtitleRes = R.string.game_sub_memory_match,
                 icon = Icons.Default.Visibility,
                 color = SleekPurple,
                 colorDark = Color(0xFF5B1AA8),
-                badge = "NEW!"
+                badge = "🎴",
+                filterCategory = GameCategoryFilter.WORDS_QUIZ,
+                isFeatured = true
+            ),
+            GameShowItem(
+                id = "spelling_bee",
+                titleRes = R.string.game_title_spelling_bee,
+                subtitleRes = R.string.game_sub_spelling_bee,
+                icon = Icons.Default.AutoAwesome,
+                color = SleekGold,
+                colorDark = SleekGoldDark,
+                badge = "🐝",
+                filterCategory = GameCategoryFilter.WORDS_QUIZ,
+                isFeatured = true
             ),
             GameShowItem(
                 id = "ai_quest",
-                title = "Open AI Quest Creator",
-                subtitle = "Generate Dynamic Lessons",
+                titleRes = R.string.game_title_ai_quest,
+                subtitleRes = R.string.game_sub_ai_quest,
                 icon = Icons.Default.AutoAwesome,
                 color = SleekCoral,
                 colorDark = SleekCoralDark,
-                badge = "AI ✨"
+                badge = "✨",
+                filterCategory = GameCategoryFilter.WORDS_QUIZ,
+                isFeatured = true
+            ),
+            GameShowItem(
+                id = "sound_match",
+                titleRes = R.string.game_title_sound_match,
+                subtitleRes = R.string.game_sub_sound_match,
+                icon = Icons.Default.Hearing,
+                color = SleekEmerald,
+                colorDark = SleekEmeraldDark,
+                badge = "🎵",
+                filterCategory = GameCategoryFilter.LISTEN_SPEAK
             ),
             GameShowItem(
                 id = "pronunciation",
-                title = "Pronunciation Lab",
-                subtitle = "Practice Speaking",
+                titleRes = R.string.game_title_pronunciation,
+                subtitleRes = R.string.game_sub_pronunciation,
                 icon = Icons.Default.RecordVoiceOver,
                 color = SleekOcean,
                 colorDark = SleekOceanDark,
-                badge = "MIC"
+                badge = "🎤",
+                filterCategory = GameCategoryFilter.LISTEN_SPEAK
             ),
             GameShowItem(
-                id = "balloon_pop",
-                title = "Balloon Pop!",
-                subtitle = "Float & Pop Target Words",
-                icon = Icons.Default.AutoAwesome,
-                color = SleekCoral,
-                colorDark = SleekCoralDark,
-                badge = "NEW! 🎈"
+                id = "movement_quest",
+                titleRes = R.string.game_title_movement_quest,
+                subtitleRes = R.string.game_sub_movement_quest,
+                icon = Icons.AutoMirrored.Filled.DirectionsRun,
+                color = SleekEmerald,
+                colorDark = SleekEmeraldDark,
+                badge = "🏃",
+                filterCategory = GameCategoryFilter.LISTEN_SPEAK
             ),
             GameShowItem(
                 id = "word_sorter",
-                title = "Category Train",
-                subtitle = "Sort Words into Cars",
+                titleRes = R.string.game_title_word_sorter,
+                subtitleRes = R.string.game_sub_word_sorter,
                 icon = Icons.Default.AutoAwesome,
                 color = SleekOcean,
                 colorDark = SleekOceanDark,
-                badge = "NEW! 🚂"
+                badge = "🚂",
+                filterCategory = GameCategoryFilter.WORDS_QUIZ
+            ),
+            GameShowItem(
+                id = "balloon_pop",
+                titleRes = R.string.game_title_balloon_pop,
+                subtitleRes = R.string.game_sub_balloon_pop,
+                icon = Icons.Default.AutoAwesome,
+                color = SleekCoral,
+                colorDark = SleekCoralDark,
+                badge = "🎈",
+                filterCategory = GameCategoryFilter.ARCADE_FUN,
+                isFeatured = true
+            ),
+            GameShowItem(
+                id = "mystery_spotlight",
+                titleRes = R.string.game_title_mystery_spotlight,
+                subtitleRes = R.string.game_sub_mystery_spotlight,
+                icon = Icons.Default.Search,
+                color = SleekGold,
+                colorDark = Color(0xFFD99B16),
+                badge = "🔦",
+                filterCategory = GameCategoryFilter.ARCADE_FUN
+            ),
+            GameShowItem(
+                id = "shadow_guess",
+                titleRes = R.string.game_title_shadow_guess,
+                subtitleRes = R.string.game_sub_shadow_guess,
+                icon = Icons.Default.Visibility,
+                color = SleekPurple,
+                colorDark = Color(0xFF5B1AA8),
+                badge = "👤",
+                filterCategory = GameCategoryFilter.ARCADE_FUN
+            ),
+            GameShowItem(
+                id = "color_mixer",
+                titleRes = R.string.game_title_color_mixer,
+                subtitleRes = R.string.game_sub_color_mixer,
+                icon = Icons.Default.Palette,
+                color = SleekCoral,
+                colorDark = SleekCoralDark,
+                badge = "🎨",
+                filterCategory = GameCategoryFilter.ARCADE_FUN
             ),
             GameShowItem(
                 id = "star_catcher",
-                title = "Star Catcher Arcade",
-                subtitle = "Catch Falling Word Stars",
+                titleRes = R.string.game_title_star_catcher,
+                subtitleRes = R.string.game_sub_star_catcher,
                 icon = Icons.Default.Star,
                 color = SleekGold,
                 colorDark = SleekGoldDark,
-                badge = "HOT! ⭐"
+                badge = "⭐",
+                filterCategory = GameCategoryFilter.ARCADE_FUN
             )
         )
     }
+
+    val filteredGames = remember(selectedGameFilter, gameShows) {
+        when (selectedGameFilter) {
+            GameCategoryFilter.FEATURED -> gameShows.filter { it.isFeatured }
+            GameCategoryFilter.ALL -> gameShows
+            else -> gameShows.filter { it.filterCategory == selectedGameFilter }
+        }
+    }
+
+    val colorScheme = MaterialTheme.colorScheme
 
     GlobalLoadingWrapper(
         isLoading = isLoading,
@@ -280,475 +316,428 @@ fun HomeScreen(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(SleekBackground)
+                .background(colorScheme.background)
         ) {
-        val isMobile = maxWidth < 600.dp
-        val context = LocalContext.current
-        val isTv = remember {
-            context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) ||
-            (context.resources.configuration.uiMode.and(android.content.res.Configuration.UI_MODE_TYPE_MASK)) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
-            maxWidth >= 840.dp
-        }
-
-        val initialFocusRequester = remember { FocusRequester() }
-
-        LaunchedEffect(isTv) {
-            if (isTv) {
-                kotlinx.coroutines.delay(350)
-                try {
-                    initialFocusRequester.requestFocus()
-                } catch (_: Exception) {}
+            val isMobile = maxWidth < 600.dp
+            val context = LocalContext.current
+            val isTv = remember {
+                context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) ||
+                    (context.resources.configuration.uiMode.and(android.content.res.Configuration.UI_MODE_TYPE_MASK)) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
+                    maxWidth >= 840.dp
             }
-        }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = if (isMobile) 80.dp else 140.dp)
-        ) {
-            // Lean-back TV & Mobile Top Bar
-            TopBarHeader(
-                targetLanguage = targetLanguage,
-                points = points,
-                streakDays = streakDays,
-                onOpenLanguagePicker = onOpenLanguagePicker,
-                onNavigateParentHub = onNavigateParentHub,
-                onNavigateSettings = { onNavigateGame("settings") }
-            )
+            val initialFocusRequester = remember { FocusRequester() }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Quick Navigation Hub (World Map, Stickers, Badges, Parent Hub, Settings)
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = if (isMobile) 14.dp else 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 6.dp)
-            ) {
-                item {
-                    TvFocusableCard(
-                        onClick = onNavigateWorldMap,
-                        shape = RoundedCornerShape(16.dp),
-                        backgroundColor = SleekSurface,
-                        focusedBorderColor = SleekOcean,
-                        unfocusedBorderColor = SleekSurfaceBorder,
-                        testTag = "home_quick_world_map"
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(text = "🗺️", fontSize = 16.sp)
-                            Text(
-                                text = "World Map",
-                                fontWeight = FontWeight.Bold,
-                                color = SleekTextDark,
-                                fontSize = 13.sp
-                            )
-                        }
-                    }
-                }
-
-                item {
-                    TvFocusableCard(
-                        onClick = { onNavigateGame("sticker_book") },
-                        shape = RoundedCornerShape(16.dp),
-                        backgroundColor = SleekSurface,
-                        focusedBorderColor = SleekCoral,
-                        unfocusedBorderColor = SleekSurfaceBorder,
-                        testTag = "home_quick_sticker_book"
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(text = "🎨", fontSize = 16.sp)
-                            Text(
-                                text = "Stickers",
-                                fontWeight = FontWeight.Bold,
-                                color = SleekTextDark,
-                                fontSize = 13.sp
-                            )
-                        }
-                    }
-                }
-
-                item {
-                    TvFocusableCard(
-                        onClick = { onNavigateGame("achievement_gallery") },
-                        shape = RoundedCornerShape(16.dp),
-                        backgroundColor = SleekSurface,
-                        focusedBorderColor = SleekGold,
-                        unfocusedBorderColor = SleekSurfaceBorder,
-                        testTag = "home_quick_achievements"
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(text = "🏆", fontSize = 16.sp)
-                            Text(
-                                text = "Badges",
-                                fontWeight = FontWeight.Bold,
-                                color = SleekTextDark,
-                                fontSize = 13.sp
-                            )
-                        }
-                    }
-                }
-
-                item {
-                    TvFocusableCard(
-                        onClick = onNavigateParentHub,
-                        shape = RoundedCornerShape(16.dp),
-                        backgroundColor = SleekSurface,
-                        focusedBorderColor = SleekEmerald,
-                        unfocusedBorderColor = SleekSurfaceBorder,
-                        testTag = "home_quick_parent_hub"
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(text = "👨‍👩‍👧", fontSize = 16.sp)
-                            Text(
-                                text = "Parent Hub",
-                                fontWeight = FontWeight.Bold,
-                                color = SleekTextDark,
-                                fontSize = 13.sp
-                            )
-                        }
-                    }
-                }
-
-                item {
-                    TvFocusableCard(
-                        onClick = { onNavigateGame("settings") },
-                        shape = RoundedCornerShape(16.dp),
-                        backgroundColor = SleekSurface,
-                        focusedBorderColor = SleekTextDark,
-                        unfocusedBorderColor = SleekSurfaceBorder,
-                        testTag = "home_quick_settings"
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(text = "⚙️", fontSize = 16.sp)
-                            Text(
-                                text = "Settings",
-                                fontWeight = FontWeight.Bold,
-                                color = SleekTextDark,
-                                fontSize = 13.sp
-                            )
-                        }
-                    }
+            LaunchedEffect(isTv) {
+                if (isTv) {
+                    kotlinx.coroutines.delay(350)
+                    try {
+                        initialFocusRequester.requestFocus()
+                    } catch (_: Exception) {}
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // Daily Progress Summary (Visual Canvas & Progress Metrics)
-            Box(
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = if (isMobile) 14.dp else 24.dp, vertical = 4.dp)
+                    .fillMaxSize()
+                    .widthIn(max = 1120.dp)
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = if (isMobile) 96.dp else 136.dp)
             ) {
-                ProgressSummary(
-                    dailyStats = dailyStats,
-                    completedLessonsCount = (points / 50).coerceAtMost(3),
-                    targetDailyLessons = 3,
+                // Lean-back TV & Mobile Top Bar
+                TopBarHeader(
+                    targetLanguage = targetLanguage,
+                    points = points,
                     streakDays = streakDays,
-                    accuracyPercent = 96,
-                    onViewAnalyticsClick = { onNavigateGame("analytics") }
+                    onOpenLanguagePicker = onOpenLanguagePicker,
+                    onNavigateParentHub = onNavigateParentHub,
+                    onNavigateSettings = { onNavigateGame("settings") }
                 )
-            }
 
-            Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-            // Review Mistakes Quick Banner (Extracts Room DB weak points)
-            if (missedWords.isNotEmpty()) {
-                Box(
+                // Clean Single Welcome + Today's Goal + Collapsible Daily Quests Card
+                val horizontalPad = if (isMobile) 14.dp else 24.dp
+
+                MinimalWelcomeProgressCard(
+                    childName = childName,
+                    childAvatar = childAvatar,
+                    todayLessons = todayLessonsCompleted,
+                    todayWords = todayWordsPracticed,
+                    claimedIds = claimedDailyQuestIds,
+                    onEditProfile = { showKidProfileDialog = true },
+                    onClaimQuest = { questId, bonusStars ->
+                        viewModel.claimDailyQuestReward(questId, bonusStars)
+                    },
+                    onViewAnalytics = { onNavigateGame("analytics") },
+                    modifier = Modifier.padding(horizontal = horizontalPad, vertical = 4.dp)
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Clean 3-Shortcut Strip (Map, My Words/Favorites/Flashcards, Stickers)
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = if (isMobile) 14.dp else 24.dp, vertical = 6.dp)
+                        .padding(horizontal = horizontalPad),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    FocusableCard(
-                        onClick = { onNavigateGame("review_mistakes") },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(22.dp),
-                        backgroundColor = Color(0xFFFFF3E0),
-                        unfocusedBorderColor = SleekCoral,
-                        focusedBorderColor = SleekOcean,
-                        testTag = "review_mistakes_quick_banner"
+                    QuickNavPill(
+                        emoji = "🗺️",
+                        label = stringResource(R.string.home_quick_world_map),
+                        focusColor = SleekOcean,
+                        testTag = "home_quick_world_map",
+                        modifier = Modifier.weight(1f),
+                        onClick = onNavigateWorldMap
+                    )
+                    QuickNavPill(
+                        emoji = if (favoriteWordIds.isNotEmpty()) "❤️" else "📖",
+                        label = stringResource(R.string.home_quick_my_words),
+                        focusColor = SleekPurple,
+                        testTag = "home_quick_word_library",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigateGame("word_library") }
+                    )
+                    QuickNavPill(
+                        emoji = "🎨",
+                        label = stringResource(R.string.home_quick_stickers),
+                        focusColor = SleekCoral,
+                        testTag = "home_quick_sticker_book",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigateGame("sticker_book") }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                // Review Mistakes Quick Banner (Dark-Mode Safe)
+                if (missedWords.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = horizontalPad, vertical = 6.dp)
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        FocusableCard(
+                            onClick = { onNavigateGame("review_mistakes") },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(22.dp),
+                            backgroundColor = SleekCoral.copy(alpha = 0.14f),
+                            unfocusedBorderColor = SleekCoral.copy(alpha = 0.65f),
+                            focusedBorderColor = SleekOcean,
+                            testTag = "review_mistakes_quick_banner"
                         ) {
                             Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("💡", fontSize = 24.sp)
-                                Column {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("💡", fontSize = 24.sp)
+                                    Column {
+                                        Text(
+                                            text = stringResource(R.string.home_practice_weak_points, missedWords.size),
+                                            fontWeight = FontWeight.Black,
+                                            fontSize = 14.sp,
+                                            color = colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.home_review_missed_desc),
+                                            fontSize = 12.sp,
+                                            color = SleekCoral,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.width(8.dp))
+
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = SleekCoral
+                                ) {
                                     Text(
-                                        text = "Practice Weak Points (${missedWords.size} Words)",
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 15.sp,
-                                        color = SleekTextDark
-                                    )
-                                    Text(
-                                        text = "Review incorrectly answered Room DB words to level up!",
+                                        text = stringResource(R.string.home_practice_now),
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
-                                        color = SleekCoralDark,
-                                        fontWeight = FontWeight.Medium
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                                     )
                                 }
                             }
-
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = SleekCoral
-                            ) {
-                                Text(
-                                    text = "Practice ➔",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                )
-                            }
                         }
                     }
                 }
-            }
 
-            // Section 1: Explore Worlds & Islands
-            Column(modifier = Modifier.padding(horizontal = if (isMobile) 14.dp else 24.dp, vertical = 8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                // Section 1: Explore Worlds & Islands (with mastery counts)
+                Column(modifier = Modifier.padding(horizontal = horizontalPad, vertical = 8.dp)) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color(0xFFFFF0C2),
-                            modifier = Modifier.size(28.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.AutoAwesome,
-                                    contentDescription = null,
-                                    tint = SleekGoldDark,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                        Column {
-                            Text(
-                                text = stringResource(R.string.home_world_explorer_islands),
-                                style = if (isMobile) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = SleekTextDark
-                            )
-                            Text(
-                                text = stringResource(R.string.home_choose_island_subtitle),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = SleekTextSubtle,
-                                letterSpacing = 0.8.sp
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Responsive Architecture: TvLazyRow on TV / wide screens vs Multi-card scroll on mobile
-                LazyRow(
-                    contentPadding = PaddingValues(end = if (isMobile) 14.dp else 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusGroup()
-                ) {
-                    val categoryList = LearningCategory.entries.toList()
-                    items(categoryList.size) { index ->
-                        val category = categoryList[index]
-                        CategoryIslandCard(
-                            category = category,
-                            isMobile = isMobile,
-                            modifier = if (index == 0) Modifier.focusRequester(initialFocusRequester) else Modifier,
-                            onClick = {
-                                viewModel.setActiveCategory(category)
-                                onNavigateCategory(category)
-                            }
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Section 2: Gamified Learning Shows
-            Column(modifier = Modifier.padding(horizontal = if (isMobile) 14.dp else 24.dp, vertical = 6.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.home_lumi_game_shows),
-                            style = if (isMobile) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = SleekTextDark,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = stringResource(R.string.home_play_games_subtitle),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = SleekTextSubtle,
-                            letterSpacing = 0.8.sp,
-                            maxLines = 1
-                        )
-                    }
-
-                    // Quick Physical Break Trigger
-                    FocusableCard(
-                        onClick = { viewModel.triggerPhysicalActivitySuggestion() },
-                        shape = RoundedCornerShape(14.dp),
-                        backgroundColor = SleekOcean,
-                        unfocusedBorderColor = SleekOceanDark,
-                        focusedBorderColor = SleekGold,
-                        testTag = "home_quick_physical_break"
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.DirectionsRun,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = "Active Break 🏃",
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp,
-                                maxLines = 1,
-                                softWrap = false
+                            Surface(
+                                shape = CircleShape,
+                                color = SleekGold.copy(alpha = 0.2f),
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = SleekGold,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.home_world_explorer_islands),
+                                    style = if (isMobile) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colorScheme.onBackground
+                                )
+                                Text(
+                                    text = stringResource(R.string.home_choose_island_subtitle),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colorScheme.onSurfaceVariant,
+                                    letterSpacing = 0.8.sp
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    LazyRow(
+                        contentPadding = PaddingValues(end = horizontalPad),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusGroup()
+                    ) {
+                        val categoryList = LearningCategory.entries.toList()
+                        items(categoryList.size) { index ->
+                            val category = categoryList[index]
+                            val (mastered, total) = masteryByCategory[category] ?: Pair(0, 0)
+                            CategoryIslandCard(
+                                category = category,
+                                masteredCount = mastered,
+                                totalCount = total,
+                                isMobile = isMobile,
+                                modifier = if (index == 0) Modifier.focusRequester(initialFocusRequester) else Modifier,
+                                onClick = {
+                                    viewModel.setActiveCategory(category)
+                                    onNavigateCategory(category)
+                                }
                             )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                LazyRow(
-                    contentPadding = PaddingValues(end = if (isMobile) 14.dp else 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusGroup()
-                ) {
-                    items(gameShows) { show ->
-                        GameShowCard(
-                            item = show,
-                            isMobile = isMobile,
-                            onClick = { onNavigateGame(show.id) }
-                        )
+                // Section 2: Clean Curated Games Section
+                Column(modifier = Modifier.padding(horizontal = horizontalPad, vertical = 8.dp)) {
+                    Text(
+                        text = stringResource(R.string.home_lumi_game_shows),
+                        style = if (isMobile) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Clean Filter Chips (Defaults to curated Featured games)
+                    val filterOptions = listOf(
+                        GameCategoryFilter.FEATURED to stringResource(R.string.home_filter_featured),
+                        GameCategoryFilter.LISTEN_SPEAK to stringResource(R.string.home_filter_listen),
+                        GameCategoryFilter.WORDS_QUIZ to stringResource(R.string.home_filter_words),
+                        GameCategoryFilter.ARCADE_FUN to stringResource(R.string.home_filter_arcade),
+                        GameCategoryFilter.ALL to stringResource(R.string.home_filter_all)
+                    )
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        items(filterOptions) { (filter, label) ->
+                            val isSelected = selectedGameFilter == filter
+                            FocusableCard(
+                                onClick = {
+                                    SoundFxHelper.playPop()
+                                    selectedGameFilter = filter
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                backgroundColor = if (isSelected) SleekEmerald else colorScheme.surface,
+                                unfocusedBorderColor = if (isSelected) SleekEmeraldDark else colorScheme.outline,
+                                focusedBorderColor = SleekGold,
+                                testTag = "game_filter_${filter.name.lowercase()}"
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isSelected) Color.White else colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    LazyRow(
+                        contentPadding = PaddingValues(end = horizontalPad),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusGroup()
+                    ) {
+                        items(filteredGames, key = { it.id }) { show ->
+                            GameShowCard(
+                                item = show,
+                                isMobile = isMobile,
+                                onClick = { onNavigateGame(show.id) }
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        // Mascot Companion Pin in Bottom Corner
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = if (isMobile) 12.dp else 24.dp, bottom = if (isMobile) 10.dp else 16.dp)
-        ) {
-            LumiMascot(
-                mood = mascotMood,
-                isSpeaking = isSpeaking,
-                thoughtBubbleEmoji = mascotBubble,
-                size = if (isMobile) 86.dp else 125.dp,
-                onClick = {
-                    val greetings = listOf(
-                        "You are doing amazing!",
-                        "Which island should we visit next?",
-                        "I love learning new words with you!",
-                        "Tap the World Map to explore!"
+            // Show floating Lumi companion only on wide/tablet/TV screens so compact mobile screens stay unobstructed
+            if (!isMobile) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .navigationBarsPadding()
+                        .padding(end = 24.dp, bottom = 16.dp)
+                ) {
+                    LumiMascot(
+                        mood = mascotMood,
+                        isSpeaking = isSpeaking,
+                        thoughtBubbleEmoji = mascotBubble,
+                        size = 104.dp,
+                        onClick = {
+                            val namePart = childName.ifBlank { "friend" }
+                            val greetings = listOf(
+                                "You are doing amazing, $namePart!",
+                                "Which island should we visit next?",
+                                "I love learning new words with you!"
+                            )
+                            viewModel.speakLumi(greetings.random(), MascotMood.HAPPY)
+                        }
                     )
-                    viewModel.speakLumi(greetings.random(), MascotMood.HAPPY)
                 }
-            )
-        }
+            }
 
-        // Periodic Background Physical Activity (Lumi Quest) Dialog
-        if (isBreakVisible && activeBreakQuest != null) {
-            LumiQuestModal(
-                quest = activeBreakQuest!!,
-                onCompleted = { viewModel.completePhysicalActivity(activeBreakQuest!!) },
-                onDismiss = { viewModel.dismissPhysicalActivity() },
-                onReplayAudio = { viewModel.speakLumi(activeBreakQuest!!.spokenPrompt) }
-            )
-        }
+            if (activeMilestone != null) {
+                LumiMilestoneCelebrationDialog(
+                    milestone = activeMilestone!!,
+                    onDismiss = { viewModel.dismissMilestone() },
+                    onSpeak = { speechText -> viewModel.speakLumi(speechText, MascotMood.SUPERSTAR) }
+                )
+            }
 
-        // Lottie Mascot Learning Milestone Celebration Dialog
-        if (activeMilestone != null) {
-            LumiMilestoneCelebrationDialog(
-                milestone = activeMilestone!!,
-                onDismiss = { viewModel.dismissMilestone() },
-                onSpeak = { speechText -> viewModel.speakLumi(speechText, MascotMood.SUPERSTAR) }
-            )
+            if (showKidProfileDialog) {
+                KidProfileDialog(
+                    currentName = childName,
+                    currentAvatar = childAvatar,
+                    onDismiss = { showKidProfileDialog = false },
+                    onSave = { newName, newAvatar ->
+                        viewModel.setChildProfile(newName, newAvatar)
+                        showKidProfileDialog = false
+                    }
+                )
+            }
         }
     }
 }
+
+@Composable
+private fun QuickNavPill(
+    emoji: String,
+    label: String,
+    focusColor: Color,
+    testTag: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    TvFocusableCard(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        backgroundColor = colorScheme.surface,
+        focusedBorderColor = focusColor,
+        unfocusedBorderColor = colorScheme.outline,
+        modifier = modifier,
+        testTag = testTag
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(text = emoji, fontSize = 20.sp)
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = label,
+                fontWeight = FontWeight.Bold,
+                color = colorScheme.onSurface,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }
 
 @Composable
 fun CategoryIslandCard(
     category: LearningCategory,
+    masteredCount: Int = 0,
+    totalCount: Int = 0,
     isMobile: Boolean = false,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     val categoryColor = Color(category.colorHex)
+    val colorScheme = MaterialTheme.colorScheme
 
     TvFocusableCard(
         onClick = onClick,
         shape = RoundedCornerShape(26.dp),
-        backgroundColor = SleekSurface,
-        unfocusedBorderColor = SleekSurfaceBorder,
+        backgroundColor = colorScheme.surface,
+        unfocusedBorderColor = colorScheme.outline,
         focusedBorderColor = categoryColor,
-        focusedScale = 1.08f,
+        focusedScale = 1.06f,
         elevation = 3.dp,
         modifier = modifier
-            .width(if (isMobile) 155.dp else 190.dp)
-            .height(if (isMobile) 180.dp else 215.dp)
+            .width(if (isMobile) 156.dp else 192.dp)
+            .height(if (isMobile) 186.dp else 218.dp)
             .testTag("island_${category.id}")
     ) {
         Column(
@@ -758,14 +747,34 @@ fun CategoryIslandCard(
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = categoryColor.copy(alpha = 0.12f),
-                border = BorderStroke(1.dp, categoryColor.copy(alpha = 0.25f)),
-                modifier = Modifier.size(if (isMobile) 64.dp else 80.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(text = category.emoji, fontSize = if (isMobile) 34.sp else 42.sp)
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = categoryColor.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, categoryColor.copy(alpha = 0.3f)),
+                    modifier = Modifier
+                        .size(if (isMobile) 64.dp else 80.dp)
+                        .align(Alignment.Center)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(text = category.emoji, fontSize = if (isMobile) 34.sp else 42.sp)
+                    }
+                }
+
+                if (totalCount > 0) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (masteredCount >= totalCount) SleekEmerald else colorScheme.surfaceVariant,
+                        modifier = Modifier.align(Alignment.TopEnd)
+                    ) {
+                        Text(
+                            text = "$masteredCount/$totalCount★",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Black,
+                            color = if (masteredCount >= totalCount) Color.White else colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                        )
+                    }
                 }
             }
 
@@ -774,16 +783,18 @@ fun CategoryIslandCard(
                     text = category.title,
                     fontSize = if (isMobile) 14.sp else 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = SleekTextDark,
-                    lineHeight = if (isMobile) 17.sp else 20.sp
+                    color = colorScheme.onSurface,
+                    lineHeight = if (isMobile) 17.sp else 20.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = categoryColor.copy(alpha = 0.15f),
+                    color = categoryColor.copy(alpha = 0.16f),
                     modifier = Modifier.padding(top = 4.dp)
                 ) {
                     Text(
-                        text = "EXPLORE",
+                        text = stringResource(R.string.home_explore_badge),
                         fontSize = 10.sp,
                         color = categoryColor,
                         fontWeight = FontWeight.Bold,
@@ -803,17 +814,18 @@ fun GameShowCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     TvFocusableCard(
         onClick = onClick,
         shape = RoundedCornerShape(26.dp),
-        backgroundColor = SleekSurface,
-        unfocusedBorderColor = SleekSurfaceBorder,
+        backgroundColor = colorScheme.surface,
+        unfocusedBorderColor = colorScheme.outline,
         focusedBorderColor = item.color,
-        focusedScale = 1.08f,
+        focusedScale = 1.06f,
         elevation = 3.dp,
         modifier = modifier
-            .width(if (isMobile) 170.dp else 210.dp)
-            .height(if (isMobile) 170.dp else 195.dp)
+            .width(if (isMobile) 172.dp else 210.dp)
+            .height(if (isMobile) 172.dp else 196.dp)
             .testTag("game_card_${item.id}")
     ) {
         Column(
@@ -843,14 +855,14 @@ fun GameShowCard(
 
                 Surface(
                     shape = CircleShape,
-                    color = item.color.copy(alpha = 0.14f),
+                    color = item.color.copy(alpha = 0.16f),
                     modifier = Modifier.size(if (isMobile) 36.dp else 40.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = item.icon,
                             contentDescription = null,
-                            tint = item.colorDark,
+                            tint = item.color,
                             modifier = Modifier.size(if (isMobile) 18.dp else 20.dp)
                         )
                     }
@@ -859,16 +871,20 @@ fun GameShowCard(
 
             Column {
                 Text(
-                    text = item.title,
+                    text = stringResource(item.titleRes),
                     fontSize = if (isMobile) 15.sp else 17.sp,
                     fontWeight = FontWeight.Bold,
-                    color = SleekTextDark
+                    color = colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = item.subtitle,
+                    text = stringResource(item.subtitleRes),
                     fontSize = if (isMobile) 11.sp else 12.sp,
-                    color = SleekTextMuted,
-                    modifier = Modifier.padding(top = 1.dp)
+                    color = colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp)
                 )
             }
         }

@@ -10,9 +10,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
@@ -93,21 +98,33 @@ fun QuizScreen(
     val soundManager = remember { com.example.audio.SoundManager.getInstance(context) }
     
     val targetLanguage by viewModel.targetLanguage.collectAsState()
-    val wordProgressList by viewModel.wordProgressList.collectAsState()
+    val activeCategory by viewModel.activeCategory.collectAsState()
 
     var selectedDifficulty by remember { mutableStateOf<QuizDifficulty>(QuizDifficulty.EASY) }
+    var useAllWords by remember(activeCategory) { mutableStateOf(activeCategory == null) }
+    val sessionStartMs = remember { System.currentTimeMillis() }
 
-    // Generate 10 multiple-choice questions for longer, deeper lesson sessions
-    val questions: List<QuizQuestion> = remember(wordProgressList, targetLanguage, selectedDifficulty) {
-        val allItems: List<VocabularyItem> = viewModel.currentCategoryWords
-        val pool = allItems.shuffled().take(10)
+    // Generate multiple-choice questions stably (never re-shuffled when wordProgress updates mid-quiz)
+    val questions: List<QuizQuestion> = remember(activeCategory, useAllWords, targetLanguage, selectedDifficulty) {
+        val primaryItems: List<VocabularyItem> = if (!useAllWords && activeCategory != null) {
+            viewModel.getWordsForCategory(activeCategory!!)
+        } else {
+            viewModel.allVocabulary
+        }
+        val allVocab = viewModel.allVocabulary
+        val pool = primaryItems.shuffled().take(10)
 
         pool.map { targetItem ->
             val targetTrans = targetItem.translations[targetLanguage.code] ?: targetItem.englishWord
-            val distractorCount = selectedDifficulty?.distractorCount ?: 3
-            val wrongDistractors = (allItems - targetItem).shuffled().take(distractorCount).map {
-                it.translations[targetLanguage.code] ?: it.englishWord
-            }
+            val distractorCount = selectedDifficulty.distractorCount
+            val distractorPool = if (primaryItems.size > distractorCount) primaryItems else allVocab
+            val wrongDistractors = distractorPool
+                .filter { it.id != targetItem.id }
+                .shuffled()
+                .map { it.translations[targetLanguage.code] ?: it.englishWord }
+                .distinct()
+                .filter { it != targetTrans }
+                .take(distractorCount)
             val optionsList = (wrongDistractors + targetTrans).shuffled()
 
             QuizQuestion(
@@ -119,13 +136,13 @@ fun QuizScreen(
         }
     }
 
-    var currentIndex by remember { mutableIntStateOf(0) }
+    var currentIndex by remember(activeCategory, useAllWords) { mutableIntStateOf(0) }
     val currentQuestion = questions.getOrNull(currentIndex) ?: questions.firstOrNull()
 
-    var selectedOption by remember { mutableStateOf<String?>(null) }
-    var isAnswered by remember { mutableStateOf(false) }
-    var score by remember { mutableIntStateOf(0) }
-    var timeLeft by remember { mutableIntStateOf(selectedDifficulty?.timeLimit ?: 15) }
+    var selectedOption by remember(activeCategory, useAllWords) { mutableStateOf<String?>(null) }
+    var isAnswered by remember(activeCategory, useAllWords) { mutableStateOf(false) }
+    var score by remember(activeCategory, useAllWords) { mutableIntStateOf(0) }
+    var timeLeft by remember { mutableIntStateOf(selectedDifficulty.timeLimit) }
 
     // Timer logic
     LaunchedEffect(currentIndex, isAnswered, selectedDifficulty) {
@@ -137,30 +154,37 @@ fun QuizScreen(
         if (timeLeft == 0 && !isAnswered) {
             isAnswered = true
             soundManager.playEncouragingOops()
-            viewModel.speakLumi("Time's up! The correct answer was ${currentQuestion?.correctAnswer}", MascotMood.ENCOURAGING)
-            currentQuestion?.targetItem?.let { viewModel.onAnswerGiven(it.id, false) }
+            currentQuestion?.targetItem?.let {
+                viewModel.speakPromptThenWord("Time's up! The right word is", it, MascotMood.ENCOURAGING)
+                viewModel.onAnswerGiven(it.id, false)
+            }
         }
     }
 
     // TTS voice prompt when question changes
     LaunchedEffect(currentIndex, currentQuestion) {
         currentQuestion?.let { q ->
-            viewModel.speakLumi(q.targetTranslation, MascotMood.HAPPY)
+            viewModel.speakWord(q.targetItem)
         }
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(SleekBackground)
-            .testTag("quiz_screen")
+            .background(MaterialTheme.colorScheme.background)
+            .testTag("quiz_screen"),
+        contentAlignment = Alignment.TopCenter
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(20.dp),
+                .widthIn(max = 640.dp)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Header Bar
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -172,13 +196,18 @@ fun QuizScreen(
                     FocusableCard(
                         onClick = onBack,
                         shape = RoundedCornerShape(16.dp),
-                        backgroundColor = SleekSurface,
-                        unfocusedBorderColor = SleekSurfaceBorder,
+                        backgroundColor = MaterialTheme.colorScheme.surface,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                         focusedBorderColor = SleekEmerald,
+                        modifier = Modifier.size(48.dp),
                         testTag = "quiz_back_button"
                     ) {
-                        Box(modifier = Modifier.padding(12.dp), contentAlignment = Alignment.Center) {
-                            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = SleekTextDark)
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.button_back),
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
                         }
                     }
 
@@ -187,19 +216,19 @@ fun QuizScreen(
                             text = stringResource(R.string.quiz_vocabulary_quiz),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Black,
-                            color = SleekTextDark
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = stringResource(R.string.quiz_question_counter, currentIndex + 1, questions.size),
                             fontSize = 12.sp,
-                            color = SleekTextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Bold
                         )
                     }
 
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = SleekGold.copy(alpha = 0.15f)
+                        color = SleekGold.copy(alpha = 0.18f)
                     ) {
                         Text(
                             text = "★ $score XP",
@@ -213,28 +242,51 @@ fun QuizScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Progress Bar
                 LinearProgressIndicator(
                     progress = { ((currentIndex + 1).toFloat() / questions.size.coerceAtLeast(1)) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(8.dp),
                     color = SleekEmerald,
-                    trackColor = SleekSurfaceBorder
+                    trackColor = MaterialTheme.colorScheme.outline
                 )
-                
-                Spacer(modifier = Modifier.height(12.dp))
-                
+
+                Spacer(modifier = Modifier.height(10.dp))
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "⏱️ $timeLeft s",
                         fontWeight = FontWeight.Bold,
-                        color = if (timeLeft <= 5) SleekCoral else SleekTextMuted,
-                        fontSize = 16.sp
+                        color = if (timeLeft <= 5) SleekCoral else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 15.sp
                     )
+
+                    if (activeCategory != null) {
+                        FocusableCard(
+                            onClick = { useAllWords = !useAllWords },
+                            shape = RoundedCornerShape(14.dp),
+                            backgroundColor = if (!useAllWords) SleekEmerald.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surface,
+                            unfocusedBorderColor = if (!useAllWords) SleekEmerald else MaterialTheme.colorScheme.outline,
+                            focusedBorderColor = SleekGold,
+                            testTag = "quiz_scope_toggle"
+                        ) {
+                            Text(
+                                text = if (!useAllWords) {
+                                    "${activeCategory!!.emoji} ${stringResource(R.string.quiz_island_mode, activeCategory!!.title)}"
+                                } else {
+                                    "🌍 ${stringResource(R.string.quiz_all_words)}"
+                                },
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (!useAllWords) SleekEmerald else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
                 }
             }
 
@@ -242,47 +294,59 @@ fun QuizScreen(
             currentQuestion?.let { q ->
                 Card(
                     shape = RoundedCornerShape(26.dp),
-                    colors = CardDefaults.cardColors(containerColor = SleekSurface),
-                    border = BorderStroke(1.5.dp, SleekSurfaceBorder),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
                     elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(20.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(text = q.targetItem.emoji, fontSize = 60.sp)
+                        Text(text = q.targetItem.emoji, fontSize = 58.sp)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = q.targetItem.englishWord,
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Black,
-                            color = SleekTextDark
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = stringResource(R.string.quiz_choose_translation, targetLanguage.displayName),
                             fontSize = 12.sp,
-                            color = SleekTextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Medium
                         )
 
                         Spacer(modifier = Modifier.height(10.dp))
 
                         FocusableCard(
-                            onClick = { viewModel.speakLumi(q.targetTranslation, MascotMood.HAPPY) },
+                            onClick = { viewModel.speakWord(q.targetItem) },
                             shape = RoundedCornerShape(14.dp),
-                            backgroundColor = SleekOcean.copy(alpha = 0.12f),
-                            unfocusedBorderColor = SleekOcean.copy(alpha = 0.3f),
+                            backgroundColor = SleekOcean.copy(alpha = 0.14f),
+                            unfocusedBorderColor = SleekOcean.copy(alpha = 0.35f),
                             focusedBorderColor = SleekOcean,
                             testTag = "quiz_audio_prompt_button"
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(imageVector = Icons.Default.VolumeUp, contentDescription = null, tint = SleekOceanDark, modifier = Modifier.size(18.dp))
-                                Text(stringResource(R.string.quiz_listen_audio), fontWeight = FontWeight.Bold, color = SleekOceanDark, fontSize = 12.sp)
+                                Icon(
+                                    imageVector = Icons.Default.VolumeUp,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    stringResource(R.string.quiz_listen_audio),
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    fontSize = 12.sp
+                                )
                             }
                         }
                     }
@@ -298,17 +362,17 @@ fun QuizScreen(
                         val isSelected = selectedOption == optionText
 
                         val cardBg = when {
-                            !isAnswered -> SleekSurface
-                            isCorrectOption -> SleekEmerald.copy(alpha = 0.18f)
-                            isSelected -> SleekCoral.copy(alpha = 0.18f)
-                            else -> SleekSurface
+                            !isAnswered -> MaterialTheme.colorScheme.surface
+                            isCorrectOption -> SleekEmerald.copy(alpha = 0.2f)
+                            isSelected -> SleekCoral.copy(alpha = 0.2f)
+                            else -> MaterialTheme.colorScheme.surface
                         }
 
                         val borderColor = when {
-                            !isAnswered -> SleekSurfaceBorder
+                            !isAnswered -> MaterialTheme.colorScheme.outline
                             isCorrectOption -> SleekEmerald
                             isSelected -> SleekCoral
-                            else -> SleekSurfaceBorder
+                            else -> MaterialTheme.colorScheme.outline
                         }
 
                         FocusableCard(
@@ -323,7 +387,7 @@ fun QuizScreen(
                                         viewModel.speakLumi("Correct! High five!", MascotMood.HAPPY)
                                     } else {
                                         soundManager.playEncouragingOops()
-                                        viewModel.speakLumi("Almost! The right word is ${q.correctAnswer}", MascotMood.ENCOURAGING)
+                                        viewModel.speakPromptThenWord("Almost! The right word is", q.targetItem, MascotMood.ENCOURAGING)
                                     }
                                     viewModel.onAnswerGiven(q.targetItem.id, correct)
                                 }
@@ -345,7 +409,7 @@ fun QuizScreen(
                                     text = optionText,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = SleekTextDark
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
 
                                 if (isAnswered) {
@@ -370,7 +434,7 @@ fun QuizScreen(
                 LumiLottieReaction(
                     isCorrect = isAnswerCorrect,
                     streakCount = if (isAnswerCorrect == true) (score / 20) else 0,
-                    size = 96.dp,
+                    size = 90.dp,
                     customSpeech = when {
                         !isAnswered -> stringResource(R.string.lumi_speech_tap_answer)
                         isAnswerCorrect == true -> stringResource(R.string.lumi_speech_great_job)
@@ -387,6 +451,10 @@ fun QuizScreen(
                             selectedOption = null
                             isAnswered = false
                         } else {
+                            val durationSec = ((System.currentTimeMillis() - sessionStartMs) / 1000L).toInt().coerceAtLeast(5)
+                            val correctCount = (score / 20).coerceIn(0, questions.size)
+                            val gameKey = if (!useAllWords && activeCategory != null) "quiz_${activeCategory!!.id}" else "quiz"
+                            viewModel.onSessionCompleted(gameKey, questions.size, correctCount, durationSec)
                             onFinishQuiz(score, questions.size)
                         }
                     },

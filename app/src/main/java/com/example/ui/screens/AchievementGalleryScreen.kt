@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -100,18 +102,21 @@ fun AchievementGalleryScreen(
         else achievements.filter { it.category.equals(selectedCategoryFilter, ignoreCase = true) }
     }
 
+    val colorScheme = MaterialTheme.colorScheme
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(SleekSurface)
+            .background(colorScheme.background)
             .testTag("achievement_gallery_screen")
     ) {
-        val isLandscape = maxWidth > maxHeight
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .widthIn(max = 1040.dp)
+                .align(Alignment.TopCenter)
                 .statusBarsPadding()
+                .navigationBarsPadding()
                 .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 16.dp)
         ) {
             // Top Header
@@ -120,15 +125,18 @@ fun AchievementGalleryScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     IconButton(
                         onClick = onBack,
                         modifier = Modifier.testTag("achievement_gallery_back")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = SleekTextDark
+                            contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_back),
+                            tint = colorScheme.onBackground
                         )
                     }
 
@@ -136,13 +144,15 @@ fun AchievementGalleryScreen(
 
                     Column {
                         Text(
-                            text = "🏆 Digital Badge Gallery",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.achievement_gallery_title),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.ExtraBold,
-                            color = SleekTextDark
+                            color = colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${unlockedIds.size} of ${achievements.size} Badges Unlocked",
+                            text = "${unlockedIds.size} / ${achievements.size}",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = SleekEmerald
@@ -162,15 +172,15 @@ fun AchievementGalleryScreen(
                         Icon(
                             imageVector = Icons.Default.Star,
                             contentDescription = "Points",
-                            tint = SleekGoldDark,
+                            tint = SleekGold,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "${unlockedIds.size * 50} Stars",
+                            text = "${unlockedIds.size * 50} ★",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = SleekTextDark
+                            color = colorScheme.onSurface
                         )
                     }
                 }
@@ -216,7 +226,7 @@ fun AchievementGalleryScreen(
 
             // Achievements Gallery Grid
             LazyVerticalGrid(
-                columns = GridCells.Fixed(if (isLandscape) 4 else 2),
+                columns = GridCells.Adaptive(minSize = 156.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
@@ -236,16 +246,16 @@ fun AchievementGalleryScreen(
                     Card(
                         shape = RoundedCornerShape(22.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = if (isUnlocked) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                            containerColor = if (isUnlocked) colorScheme.surface else colorScheme.surfaceVariant.copy(alpha = 0.55f)
                         ),
                         border = BorderStroke(
-                            width = if (isUnlocked) 2.5.dp else 1.dp,
-                            color = if (isUnlocked) SleekGold else SleekSurfaceBorder
+                            width = if (isUnlocked) 2.dp else 1.dp,
+                            color = if (isUnlocked) SleekGold else colorScheme.outline
                         ),
-                        elevation = CardDefaults.cardElevation(defaultElevation = if (isUnlocked) 6.dp else 1.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = if (isUnlocked) 5.dp else 1.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(180.dp)
+                            .height(184.dp)
                             .testTag("badge_card_${item.id}")
                             .clickable {
                                 if (isUnlocked) {
@@ -262,14 +272,13 @@ fun AchievementGalleryScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            // Badge Icon Circle
                             Box(
                                 modifier = Modifier.size(56.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = if (isUnlocked) SleekGold.copy(alpha = 0.25f) else Color.Gray.copy(alpha = 0.15f),
+                                    color = if (isUnlocked) SleekGold.copy(alpha = 0.25f) else colorScheme.outline.copy(alpha = 0.25f),
                                     modifier = Modifier.fillMaxSize()
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
@@ -281,13 +290,12 @@ fun AchievementGalleryScreen(
                                 }
                             }
 
-                            // Badge Title & Description
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
                                     text = item.title,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isUnlocked) SleekTextDark else SleekTextMuted,
+                                    color = if (isUnlocked) colorScheme.onSurface else colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -297,7 +305,7 @@ fun AchievementGalleryScreen(
                                     text = item.description,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Normal,
-                                    color = SleekTextMuted,
+                                    color = colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
@@ -305,14 +313,13 @@ fun AchievementGalleryScreen(
                                 )
                             }
 
-                            // Unlock Status or Progress Bar
                             if (isUnlocked) {
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
-                                    color = SleekEmerald.copy(alpha = 0.15f)
+                                    color = SleekEmerald.copy(alpha = 0.16f)
                                 ) {
                                     Text(
-                                        text = "✓ UNLOCKED",
+                                        text = "✓ ${androidx.compose.ui.res.stringResource(com.example.R.string.achievement_unlocked_tag)}",
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = SleekEmerald,
@@ -328,13 +335,13 @@ fun AchievementGalleryScreen(
                                             .height(6.dp)
                                             .clip(RoundedCornerShape(3.dp)),
                                         color = SleekCoral,
-                                        trackColor = Color.Black.copy(alpha = 0.08f)
+                                        trackColor = colorScheme.outline
                                     )
                                     Text(
                                         text = "$currentProgress / ${item.targetGoal}",
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = SleekTextMuted,
+                                        color = colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier
                                             .fillMaxWidth()

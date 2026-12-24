@@ -192,7 +192,7 @@ private fun ErrorView(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Connection Issue",
+                    text = androidx.compose.ui.res.stringResource(com.example.R.string.loading_connection_issue),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onSurface

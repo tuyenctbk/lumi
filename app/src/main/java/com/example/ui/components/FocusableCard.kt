@@ -24,9 +24,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.example.audio.SoundFxHelper
+import com.example.ui.theme.LumiAppTheme
 import com.example.ui.theme.SleekEmerald
-import com.example.ui.theme.SleekSurface
-import com.example.ui.theme.SleekSurfaceBorder
 
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalContext
@@ -38,11 +37,11 @@ fun FocusableCard(
     modifier: Modifier = Modifier,
     testTag: String = "focusable_card",
     shape: Shape = RoundedCornerShape(26.dp),
-    backgroundColor: Color = SleekSurface,
+    backgroundColor: Color = MaterialTheme.colorScheme.surface,
     focusedBorderColor: Color = SleekEmerald,
     focusedScale: Float = 1.10f,
     elevation: Dp = 4.dp,
-    unfocusedBorderColor: Color = SleekSurfaceBorder,
+    unfocusedBorderColor: Color = MaterialTheme.colorScheme.outline,
     borderWidth: Dp = 1.5.dp,
     content: @Composable () -> Unit
 ) {
@@ -56,6 +55,7 @@ fun FocusableCard(
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val showFocus = isFocused && (isTvDevice || inputModeManager.inputMode == InputMode.Keyboard)
+    val focusedBg = LumiAppTheme.tvFocus.focusedSurface
 
     // Play subtle audio boop when TV D-pad focuses onto this card
     LaunchedEffect(showFocus) {
@@ -78,7 +78,7 @@ fun FocusableCard(
 
     Card(
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = if (showFocus) Color.White else backgroundColor),
+        colors = CardDefaults.cardColors(containerColor = if (showFocus) focusedBg else backgroundColor),
         border = currentBorder,
         elevation = CardDefaults.cardElevation(
             defaultElevation = if (showFocus) elevation + 12.dp else elevation

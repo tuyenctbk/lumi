@@ -9,11 +9,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 class SpeechHelper(context: Context) {
     private var tts: TextToSpeech? = null
+    @Volatile
     private var isInitialized = false
-    private val callbacks = mutableMapOf<String, () -> Unit>()
+    private val callbacks = ConcurrentHashMap<String, () -> Unit>()
+    private val utteranceCounter = AtomicLong(0L)
 
     private val _isSpeaking = MutableStateFlow(false)
     val isSpeaking: StateFlow<Boolean> = _isSpeaking.asStateFlow()
@@ -21,12 +25,15 @@ class SpeechHelper(context: Context) {
     private val _isOfflineMode = MutableStateFlow(true)
     val isOfflineMode: StateFlow<Boolean> = _isOfflineMode.asStateFlow()
 
+    private val _isSlowSpeechMode = MutableStateFlow(false)
+    val isSlowSpeechMode: StateFlow<Boolean> = _isSlowSpeechMode.asStateFlow()
+
     init {
         tts = TextToSpeech(context.applicationContext) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 isInitialized = true
                 tts?.language = Locale.US
-                tts?.setPitch(1.65f) // Lumi's signature high-pitched, cheerful voice setting
+                tts?.setPitch(1.65f)
                 tts?.setSpeechRate(0.92f)
                 applyOfflineVoiceOptimization()
             }
@@ -44,7 +51,22 @@ class SpeechHelper(context: Context) {
                 }
             }
 
+            @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) {
+                _isSpeaking.value = false
+                utteranceId?.let { id ->
+                    callbacks.remove(id)
+                }
+            }
+
+            override fun onError(utteranceId: String?, errorCode: Int) {
+                _isSpeaking.value = false
+                utteranceId?.let { id ->
+                    callbacks.remove(id)
+                }
+            }
+
+            override fun onStop(utteranceId: String?, interrupted: Boolean) {
                 _isSpeaking.value = false
                 utteranceId?.let { id ->
                     callbacks.remove(id)
@@ -60,10 +82,13 @@ class SpeechHelper(context: Context) {
         }
     }
 
+    fun setSlowSpeechMode(enabled: Boolean) {
+        _isSlowSpeechMode.value = enabled
+    }
+
     private fun applyOfflineVoiceOptimization() {
         if (!isInitialized) return
         try {
-            // Check for locally installed, non-network dependent voice
             tts?.voices?.find { !it.isNetworkConnectionRequired }?.let { localVoice ->
                 tts?.voice = localVoice
             }
@@ -84,11 +109,14 @@ class SpeechHelper(context: Context) {
      */
     fun speakInstruction(instructionText: String, flush: Boolean = true, onDone: (() -> Unit)? = null) {
         if (!isInitialized) return
-        tts?.setPitch(1.65f) // High-pitched child-friendly mascot voice
-        tts?.setSpeechRate(0.92f)
+        if (flush) {
+            callbacks.clear()
+        }
+        tts?.setPitch(1.65f)
+        tts?.setSpeechRate(if (_isSlowSpeechMode.value) 0.72f else 0.92f)
         tts?.language = Locale.US
         val queueMode = if (flush) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-        val utteranceId = "lumi_instruction_${System.currentTimeMillis()}"
+        val utteranceId = "lumi_instruction_${utteranceCounter.incrementAndGet()}"
         if (onDone != null) {
             callbacks[utteranceId] = onDone
         }
@@ -101,8 +129,14 @@ class SpeechHelper(context: Context) {
     /**
      * Speaks a target vocabulary word in its native language with crystal-clear phonetic pronunciation.
      */
-    fun speakWord(word: String, targetLanguage: TargetLanguage, onSpeechDone: (() -> Unit)? = null) {
+    fun speakWord(
+        word: String,
+        targetLanguage: TargetLanguage,
+        slowOverride: Boolean? = null,
+        onSpeechDone: (() -> Unit)? = null
+    ) {
         if (!isInitialized) return
+        callbacks.clear()
 
         val locale = when (targetLanguage) {
             TargetLanguage.SPANISH -> Locale.forLanguageTag("es-ES")
@@ -116,10 +150,8 @@ class SpeechHelper(context: Context) {
             TargetLanguage.VIETNAMESE -> Locale.forLanguageTag("vi-VN")
         }
 
-        // Set clear native pronunciation
         try {
             if (_isOfflineMode.value) {
-                // In offline mode, find an installed local on-device voice matching language
                 val localVoice = tts?.voices?.firstOrNull { voice ->
                     !voice.isNetworkConnectionRequired &&
                             (voice.locale.language.equals(locale.language, ignoreCase = true))
@@ -136,10 +168,11 @@ class SpeechHelper(context: Context) {
             tts?.language = locale
         }
 
-        tts?.setPitch(1.35f) // High, engaging tone
-        tts?.setSpeechRate(0.85f) // Slightly slower for clear child phonetics
+        val useSlowRate = slowOverride ?: _isSlowSpeechMode.value
+        tts?.setPitch(1.35f)
+        tts?.setSpeechRate(if (useSlowRate) 0.58f else 0.85f)
 
-        val utteranceId = "word_${System.currentTimeMillis()}"
+        val utteranceId = "word_${utteranceCounter.incrementAndGet()}"
         if (onSpeechDone != null) {
             callbacks[utteranceId] = onSpeechDone
         }
@@ -149,12 +182,33 @@ class SpeechHelper(context: Context) {
         tts?.speak(word, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
     }
 
+    /**
+     * Speaks a short English instruction followed immediately by the target word in its authentic native accent.
+     */
+    fun speakPromptThenWord(
+        englishIntro: String,
+        word: String,
+        targetLanguage: TargetLanguage,
+        slowOverride: Boolean? = null
+    ) {
+        if (!isInitialized) return
+        if (englishIntro.isBlank()) {
+            speakWord(word, targetLanguage, slowOverride = slowOverride)
+            return
+        }
+        speakInstruction(englishIntro, flush = true) {
+            speakWord(word, targetLanguage, slowOverride = slowOverride)
+        }
+    }
+
     fun stop() {
+        callbacks.clear()
         tts?.stop()
         _isSpeaking.value = false
     }
 
     fun shutdown() {
+        callbacks.clear()
         tts?.stop()
         tts?.shutdown()
     }

@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -60,8 +62,10 @@ import com.example.ui.theme.SleekSurface
 import com.example.ui.theme.SleekSurfaceBorder
 import com.example.ui.theme.SleekTextDark
 import com.example.ui.theme.SleekTextMuted
+import androidx.compose.runtime.rememberCoroutineScope
 import com.example.ui.viewmodel.LumiViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun SoundMatchScreen(
@@ -108,22 +112,50 @@ fun SoundMatchScreen(
         viewModel.speakWord(targetItem)
     }
 
+    val coroutineScope = rememberCoroutineScope()
+
+    fun onOptionChosen(opt: VocabularyItem) {
+        if (!isRevealed) {
+            selectedOptionId = opt.id
+            isRevealed = true
+            val correct = opt.id == targetItem.id
+            viewModel.onAnswerGiven(targetItem.id, correct)
+            if (correct) {
+                correctCount++
+                confettiTrigger = true
+            }
+
+            coroutineScope.launch {
+                delay(1800)
+                if (currentRound < totalRounds) {
+                    currentRound++
+                } else {
+                    isGameOver = true
+                    viewModel.onSessionCompleted("sound_match", totalRounds, correctCount, 35)
+                }
+            }
+        }
+    }
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(SleekBackground)
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.TopCenter
     ) {
         val isMobile = maxWidth < 600.dp
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .widthIn(max = 920.dp)
                 .statusBarsPadding()
+                .navigationBarsPadding()
                 .padding(
                     start = if (isMobile) 14.dp else 24.dp,
                     end = if (isMobile) 14.dp else 24.dp,
                     top = if (isMobile) 4.dp else 8.dp,
-                    bottom = if (isMobile) 90.dp else 110.dp
+                    bottom = if (isMobile) 92.dp else 110.dp
                 )
         ) {
             // Header
@@ -139,29 +171,29 @@ fun SoundMatchScreen(
                     FocusableCard(
                         onClick = onBack,
                         shape = RoundedCornerShape(16.dp),
-                        backgroundColor = SleekSurface,
-                        unfocusedBorderColor = SleekSurfaceBorder,
+                        backgroundColor = MaterialTheme.colorScheme.surface,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                         focusedBorderColor = SleekEmerald,
                         testTag = "sound_match_back_button"
                     ) {
-                        Box(modifier = Modifier.padding(10.dp), contentAlignment = Alignment.Center) {
+                        Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = SleekTextDark
+                                contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_back),
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
 
                     Column {
                         Text(
-                            text = "Sound Match 🎵",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.game_sound_match_title),
                             style = if (isMobile) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = SleekTextDark
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            text = "Round $currentRound of $totalRounds",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.shadow_guess_round, currentRound, totalRounds),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = SleekEmerald
@@ -183,18 +215,18 @@ fun SoundMatchScreen(
                         testTag = "sound_match_replay_button"
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.VolumeUp,
-                                contentDescription = "Hear Again",
+                                contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.game_listen),
                                 tint = Color.White,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Listen 🔊",
+                                text = androidx.compose.ui.res.stringResource(com.example.R.string.game_listen),
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
@@ -204,11 +236,11 @@ fun SoundMatchScreen(
 
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = SleekSurface,
-                        border = BorderStroke(1.dp, SleekSurfaceBorder)
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -221,7 +253,7 @@ fun SoundMatchScreen(
                             Text(
                                 text = "$correctCount ⭐",
                                 fontWeight = FontWeight.Bold,
-                                color = SleekTextDark,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 13.sp
                             )
                         }
@@ -235,8 +267,8 @@ fun SoundMatchScreen(
                 // Prompt Bar
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = SleekSurface,
-                    border = BorderStroke(1.5.dp, SleekSurfaceBorder),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
                     shadowElevation = 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -246,10 +278,10 @@ fun SoundMatchScreen(
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = "Which picture matches the sound you heard?",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.game_sound_match_prompt),
                             fontSize = if (isMobile) 14.sp else 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = SleekTextDark,
+                            color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -261,7 +293,7 @@ fun SoundMatchScreen(
                 if (isMobile) {
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(2),
-                        contentPadding = PaddingValues(bottom = 60.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier
@@ -276,27 +308,7 @@ fun SoundMatchScreen(
                                 isRevealed = isRevealed,
                                 isSelected = selectedOptionId == opt.id,
                                 isMobile = true,
-                                onClick = {
-                                    if (!isRevealed) {
-                                        selectedOptionId = opt.id
-                                        isRevealed = true
-                                        val correct = opt.id == targetItem.id
-                                        viewModel.onAnswerGiven(targetItem.id, correct)
-                                        if (correct) {
-                                            correctCount++
-                                            confettiTrigger = true
-                                        }
-
-                                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                                            if (currentRound < totalRounds) {
-                                                currentRound++
-                                            } else {
-                                                isGameOver = true
-                                                viewModel.onSessionCompleted("sound_match", totalRounds, correctCount, 35)
-                                            }
-                                        }, 2000)
-                                    }
-                                }
+                                onClick = { onOptionChosen(opt) }
                             )
                         }
                     }
@@ -304,8 +316,7 @@ fun SoundMatchScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f)
-                            .padding(end = if (isMobile) 85.dp else 0.dp),
+                            .weight(1f),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -318,27 +329,7 @@ fun SoundMatchScreen(
                                     isRevealed = isRevealed,
                                     isSelected = selectedOptionId == opt.id,
                                     isMobile = false,
-                                    onClick = {
-                                        if (!isRevealed) {
-                                            selectedOptionId = opt.id
-                                            isRevealed = true
-                                            val correct = opt.id == targetItem.id
-                                            viewModel.onAnswerGiven(targetItem.id, correct)
-                                            if (correct) {
-                                                correctCount++
-                                                confettiTrigger = true
-                                            }
-
-                                            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                                                if (currentRound < totalRounds) {
-                                                    currentRound++
-                                                } else {
-                                                    isGameOver = true
-                                                    viewModel.onSessionCompleted("sound_match", totalRounds, correctCount, 35)
-                                                }
-                                            }, 2000)
-                                        }
-                                    }
+                                    onClick = { onOptionChosen(opt) }
                                 )
                             }
                         }
@@ -363,6 +354,7 @@ fun SoundMatchScreen(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
                 .padding(end = if (isMobile) 10.dp else 24.dp, bottom = if (isMobile) 8.dp else 12.dp)
         ) {
             val isSelectedCorrect = if (isRevealed && selectedOptionId != null) (selectedOptionId == targetItem.id) else null
@@ -392,9 +384,9 @@ fun SoundOptionCard(
     val targetWord = opt.translations[targetLanguageCode] ?: opt.englishWord
 
     val cardBg = when {
-        isRevealed && isSelected && isCorrect -> SleekEmerald.copy(alpha = 0.15f)
-        isRevealed && isSelected && !isCorrect -> SleekCoral.copy(alpha = 0.15f)
-        else -> SleekSurface
+        isRevealed && isSelected && isCorrect -> SleekEmerald.copy(alpha = 0.18f)
+        isRevealed && isSelected && !isCorrect -> SleekCoral.copy(alpha = 0.18f)
+        else -> MaterialTheme.colorScheme.surface
     }
 
     val borderCol = when {
@@ -406,7 +398,7 @@ fun SoundOptionCard(
     val unfocusedBorderCol = when {
         isRevealed && isSelected && isCorrect -> SleekEmerald
         isRevealed && isSelected && !isCorrect -> SleekCoral
-        else -> SleekSurfaceBorder
+        else -> MaterialTheme.colorScheme.outline
     }
 
     FocusableCard(
@@ -419,7 +411,7 @@ fun SoundOptionCard(
         elevation = 3.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (isMobile) 170.dp else 250.dp)
+            .height(if (isMobile) 168.dp else 250.dp)
             .testTag("sound_match_option_${opt.id}")
     ) {
         Box(
@@ -434,8 +426,8 @@ fun SoundOptionCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = Color(opt.colorHex).copy(alpha = 0.12f),
-                    border = BorderStroke(1.dp, Color(opt.colorHex).copy(alpha = 0.25f)),
+                    color = Color(opt.colorHex).copy(alpha = 0.15f),
+                    border = BorderStroke(1.dp, Color(opt.colorHex).copy(alpha = 0.3f)),
                     modifier = Modifier.size(if (isMobile) 64.dp else 86.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -459,7 +451,7 @@ fun SoundOptionCard(
                         text = opt.englishWord,
                         fontSize = if (isMobile) 13.sp else 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = SleekTextDark,
+                        color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                         maxLines = 1
                     )

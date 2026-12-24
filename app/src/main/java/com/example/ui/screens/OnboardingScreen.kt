@@ -23,6 +23,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -113,21 +116,16 @@ fun OnboardingScreen(
     }
 
     val totalPages = 3
+    val colorScheme = MaterialTheme.colorScheme
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFFFFFDFC),
-                        SleekBackground
-                    )
-                )
-            )
+            .background(colorScheme.background)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .testTag("onboarding_screen")
+            .testTag("onboarding_screen"),
+        contentAlignment = Alignment.TopCenter
     ) {
         // Skip Button (Top Right)
         if (currentPage < totalPages - 1) {
@@ -143,7 +141,7 @@ fun OnboardingScreen(
             ) {
                 Text(
                     text = stringResource(R.string.button_skip),
-                    color = SleekTextMuted,
+                    color = colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )
@@ -153,6 +151,7 @@ fun OnboardingScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .widthIn(max = 600.dp)
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
@@ -163,7 +162,8 @@ fun OnboardingScreen(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
@@ -182,7 +182,7 @@ fun OnboardingScreen(
                                 text = stringResource(R.string.onboarding_title_welcome),
                                 fontSize = 28.sp,
                                 fontWeight = FontWeight.Black,
-                                color = SleekTextDark,
+                                color = colorScheme.onBackground,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.padding(horizontal = 16.dp)
                             )
@@ -190,7 +190,7 @@ fun OnboardingScreen(
                             Text(
                                 text = stringResource(R.string.onboarding_desc_welcome),
                                 fontSize = 16.sp,
-                                color = SleekTextMuted,
+                                color = colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.padding(horizontal = 24.dp)
                             )
@@ -206,7 +206,7 @@ fun OnboardingScreen(
                                 text = stringResource(R.string.onboarding_title_games),
                                 fontSize = 28.sp,
                                 fontWeight = FontWeight.Black,
-                                color = SleekTextDark,
+                                color = colorScheme.onBackground,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.padding(horizontal = 16.dp)
                             )
@@ -214,7 +214,7 @@ fun OnboardingScreen(
                             Text(
                                 text = stringResource(R.string.onboarding_desc_games),
                                 fontSize = 16.sp,
-                                color = SleekTextMuted,
+                                color = colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.padding(horizontal = 24.dp)
                             )
@@ -231,14 +231,14 @@ fun OnboardingScreen(
                                 text = stringResource(R.string.onboarding_title_permissions),
                                 fontSize = 26.sp,
                                 fontWeight = FontWeight.Black,
-                                color = SleekTextDark,
+                                color = colorScheme.onBackground,
                                 textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = stringResource(R.string.onboarding_desc_permissions),
                                 fontSize = 14.sp,
-                                color = SleekTextMuted,
+                                color = colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.padding(horizontal = 16.dp)
                             )
@@ -401,11 +401,12 @@ fun PermissionStatusCard(
     isGranted: Boolean,
     icon: @Composable () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White
+            containerColor = colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 2.dp
@@ -425,7 +426,7 @@ fun PermissionStatusCard(
                     text = title,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
-                    color = SleekTextDark
+                    color = colorScheme.onSurface
                 )
             }
 
@@ -439,7 +440,7 @@ fun PermissionStatusCard(
             } else {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = SleekTextMuted.copy(alpha = 0.12f),
+                    color = colorScheme.surfaceVariant,
                     modifier = Modifier.size(24.dp)
                 ) {}
             }

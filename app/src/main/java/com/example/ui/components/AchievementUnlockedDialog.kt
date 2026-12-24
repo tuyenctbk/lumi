@@ -119,13 +119,14 @@ fun AchievementUnlockedDialog(
         isPlaying = true
     )
 
+    val colorScheme = MaterialTheme.colorScheme
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
             shape = RoundedCornerShape(32.dp),
-            color = Color.White,
+            color = colorScheme.surface,
             border = BorderStroke(3.dp, SleekGold),
             shadowElevation = 24.dp,
             modifier = Modifier
@@ -143,24 +144,22 @@ fun AchievementUnlockedDialog(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    // Header Tag
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = SleekGold.copy(alpha = 0.2f),
                         border = BorderStroke(1.dp, SleekGold)
                     ) {
                         Text(
-                            text = "🏆 NEW ACHIEVEMENT UNLOCKED! 🏆",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.achievement_unlocked_banner),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Black,
-                            color = SleekGoldDark,
+                            color = SleekGold,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                         )
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Rotating Sunburst & Badge Container
                     Box(
                         modifier = Modifier.size(160.dp),
                         contentAlignment = Alignment.Center
@@ -173,7 +172,6 @@ fun AchievementUnlockedDialog(
                             )
                         }
 
-                        // Rotating outer halo
                         Surface(
                             shape = CircleShape,
                             color = SleekGold.copy(alpha = 0.2f),
@@ -183,10 +181,9 @@ fun AchievementUnlockedDialog(
                                 .rotate(rotation)
                         ) {}
 
-                        // Inner glowing Badge Icon
                         Surface(
                             shape = CircleShape,
-                            color = SleekSurface,
+                            color = colorScheme.surfaceVariant,
                             border = BorderStroke(3.dp, SleekGold),
                             shadowElevation = 8.dp,
                             modifier = Modifier
@@ -204,30 +201,27 @@ fun AchievementUnlockedDialog(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Title
                     Text(
                         text = badge.title,
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Black,
-                        color = SleekTextDark,
+                        color = colorScheme.onSurface,
                         textAlign = TextAlign.Center
                     )
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    // Description
                     Text(
                         text = badge.description,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
-                        color = SleekTextMuted,
+                        color = colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 8.dp)
                     )
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Star Reward Pill
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = SleekCoral.copy(alpha = 0.15f),
@@ -240,7 +234,7 @@ fun AchievementUnlockedDialog(
                         ) {
                             Text(text = "⭐", fontSize = 16.sp)
                             Text(
-                                text = "+50 Bonus Stars Earned!",
+                                text = androidx.compose.ui.res.stringResource(com.example.R.string.achievement_bonus_stars),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = SleekCoral
@@ -250,7 +244,6 @@ fun AchievementUnlockedDialog(
 
                     Spacer(modifier = Modifier.height(20.dp))
 
-                    // Action Buttons
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -275,7 +268,7 @@ fun AchievementUnlockedDialog(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "Claim Reward! 🚀",
+                                    text = androidx.compose.ui.res.stringResource(com.example.R.string.achievement_claim_reward),
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
@@ -291,13 +284,13 @@ fun AchievementUnlockedDialog(
                                     onViewGallery()
                                 },
                                 shape = RoundedCornerShape(20.dp),
-                                backgroundColor = SleekSurface,
-                                unfocusedBorderColor = SleekSurfaceBorder,
+                                backgroundColor = colorScheme.surfaceVariant,
+                                unfocusedBorderColor = colorScheme.outline,
                                 focusedBorderColor = SleekEmerald,
                                 focusedScale = 1.05f,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(46.dp),
+                                    .height(48.dp),
                                 testTag = "achievement_view_gallery_button"
                             ) {
                                 Box(
@@ -305,10 +298,10 @@ fun AchievementUnlockedDialog(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = "View Badge Gallery 🏆",
+                                        text = androidx.compose.ui.res.stringResource(com.example.R.string.achievement_view_gallery),
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = SleekGoldDark
+                                        color = colorScheme.onSurface
                                     )
                                 }
                             }

@@ -376,7 +376,7 @@ fun LumiAnswerReactionBanner(
 
     Surface(
         shape = RoundedCornerShape(22.dp),
-        color = Color.White,
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(2.dp, bannerColor),
         shadowElevation = 8.dp,
         modifier = modifier
@@ -391,6 +391,7 @@ fun LumiAnswerReactionBanner(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -416,20 +417,24 @@ fun LumiAnswerReactionBanner(
 
                     if (!isCorrect && !correctTranslation.isNullOrBlank()) {
                         Text(
-                            text = "Correct: $correctTranslation",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.reaction_correct_answer, correctTranslation),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = SleekTextDark
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     } else {
                         Text(
-                            text = if (isCorrect) "Fantastic memory retention!" else "Practice makes perfect!",
+                            text = androidx.compose.ui.res.stringResource(
+                                if (isCorrect) com.example.R.string.lumi_reaction_correct else com.example.R.string.lumi_reaction_try_again
+                            ),
                             fontSize = 12.sp,
-                            color = SleekTextMuted
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.width(8.dp))
 
             Surface(
                 onClick = onContinue,
@@ -438,11 +443,11 @@ fun LumiAnswerReactionBanner(
                 modifier = Modifier.testTag("lumi_reaction_next_button")
             ) {
                 Text(
-                    text = "Next ➔",
+                    text = "${androidx.compose.ui.res.stringResource(com.example.R.string.button_next)} ➔",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Black,
                     color = Color.White,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                 )
             }
         }

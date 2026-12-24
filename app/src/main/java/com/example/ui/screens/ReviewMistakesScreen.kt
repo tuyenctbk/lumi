@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -90,14 +92,17 @@ fun ReviewMistakesScreen(
         activeWord.translations[targetLanguage.code] ?: activeWord.englishWord
     } else ""
 
-    // Options generator for active practice word
-    val practiceOptions = remember(activeWord, missedWords) {
+    // Real distinct distractors pulled from vocabulary repository
+    val practiceOptions = remember(activeWord) {
         if (activeWord == null) emptyList()
         else {
-            val distractor1 = "Apple"
-            val distractor2 = "Friend"
-            val distractor3 = "Sun"
-            listOf(activeWord.englishWord, distractor1, distractor2, distractor3).shuffled()
+            val distractors = viewModel.allVocabulary
+                .filter { it.id != activeWord.id && !it.englishWord.equals(activeWord.englishWord, ignoreCase = true) }
+                .map { it.englishWord }
+                .distinct()
+                .shuffled()
+                .take(3)
+            (distractors + activeWord.englishWord).shuffled()
         }
     }
 
@@ -106,12 +111,14 @@ fun ReviewMistakesScreen(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .navigationBarsPadding()
             .testTag("review_mistakes_screen")
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .widthIn(max = 680.dp)
                     .padding(18.dp)
             ) {
                 // Top Navigation Bar
@@ -125,13 +132,13 @@ fun ReviewMistakesScreen(
                             onNavigateBack()
                         },
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(48.dp)
                             .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
                             .testTag("review_back_button")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.cd_back),
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -142,14 +149,14 @@ fun ReviewMistakesScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("🎯", fontSize = 18.sp, modifier = Modifier.padding(end = 6.dp))
                             Text(
-                                text = "Review Weak Points",
+                                text = stringResource(R.string.review_weak_title),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Black,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Text(
-                            text = "Targeted Room DB mistake practice for ${targetLanguage.displayName}",
+                            text = stringResource(R.string.review_weak_sub, targetLanguage.displayName),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -177,21 +184,21 @@ fun ReviewMistakesScreen(
                         ) {
                             LumiMascot(
                                 mood = MascotMood.CELEBRATING,
-                                speechBubble = "Woohoo! Zero mistakes recorded in Room DB!",
+                                speechBubble = stringResource(R.string.review_weak_perfect_title),
                                 size = 120.dp
                             )
 
                             Spacer(modifier = Modifier.height(20.dp))
 
                             Text(
-                                text = "🎉 Master Polyglot Status!",
+                                text = stringResource(R.string.review_weak_perfect_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Black,
                                 color = SleekEmeraldDark
                             )
 
                             Text(
-                                text = "You have 0 pending mistakes in ${targetLanguage.displayName}. All words were answered with 100% precision!",
+                                text = stringResource(R.string.review_weak_perfect_sub, targetLanguage.displayName),
                                 textAlign = TextAlign.Center,
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -218,7 +225,7 @@ fun ReviewMistakesScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Question ${currentPracticeIndex + 1} of ${missedWords.size}",
+                            text = stringResource(R.string.quiz_question_counter, currentPracticeIndex + 1, missedWords.size),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -228,7 +235,7 @@ fun ReviewMistakesScreen(
                             color = SleekCoral.copy(alpha = 0.15f)
                         ) {
                             Text(
-                                text = "🔥 Reviewing weak point",
+                                text = stringResource(R.string.review_weak_badge),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = SleekCoral,
@@ -294,7 +301,7 @@ fun ReviewMistakesScreen(
                             }
 
                             Text(
-                                text = "What is the English translation for '$targetWordText'?",
+                                text = stringResource(R.string.review_weak_prompt, targetWordText),
                                 fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,

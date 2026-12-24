@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -10,21 +9,17 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,9 +27,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -44,15 +42,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.DirectionsRun
-import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -68,16 +65,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.model.LearningCategory
-import com.example.model.MascotMood
 import com.example.ui.components.FocusableCard
 import com.example.ui.components.LumiMascot
-import com.example.ui.theme.SleekBackground
 import com.example.ui.theme.SleekCoral
 import com.example.ui.theme.SleekEmerald
 import com.example.ui.theme.SleekEmeraldDark
@@ -86,15 +84,17 @@ import com.example.ui.theme.SleekGoldDark
 import com.example.ui.theme.SleekOcean
 import com.example.ui.theme.SleekOceanDark
 import com.example.ui.theme.SleekPurple
-import com.example.ui.theme.SleekSurface
-import com.example.ui.theme.SleekSurfaceBorder
-import com.example.ui.theme.SleekTextDark
-import com.example.ui.theme.SleekTextMuted
-import com.example.ui.theme.SleekTextSubtle
 import com.example.ui.viewmodel.LumiViewModel
+
+enum class WorldRealm {
+    NATURE_LIFE,
+    PLAY_CREATIVE,
+    WORLD_WONDERS
+}
 
 data class WorldIslandData(
     val category: LearningCategory,
+    val realm: WorldRealm,
     val islandName: String,
     val subtitle: String,
     val description: String,
@@ -104,6 +104,13 @@ data class WorldIslandData(
     val accentColor: Color,
     val badge: String
 )
+
+data class IslandMastery(
+    val mastered: Int,
+    val total: Int
+) {
+    val progress: Float get() = if (total > 0) mastered.toFloat() / total.toFloat() else 0f
+}
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -120,96 +127,239 @@ fun WorldMapScreen(
     val mascotMood by viewModel.mascotMood.collectAsState()
     val mascotBubble by viewModel.mascotSpeechBubble.collectAsState()
     val isSpeaking by viewModel.isSpeaking.collectAsState()
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val wordProgressList by viewModel.wordProgressList.collectAsState()
 
-    val islands = remember {
+    val allIslands = remember {
         listOf(
+            // Realm 1: Nature & Life (5 spacious islands)
             WorldIslandData(
                 category = LearningCategory.ANIMALS,
+                realm = WorldRealm.NATURE_LIFE,
                 islandName = "Emerald Jungle",
                 subtitle = "Animals & Wild Nature",
-                description = "Meet friendly lions, curious cats, birds, and playful frogs in the green canopy!",
+                description = "Meet friendly lions, curious cats, birds, and playful frogs!",
                 normalizedX = 0.20f,
-                normalizedY = 0.32f,
+                normalizedY = 0.28f,
                 mainColor = SleekEmerald,
                 accentColor = SleekEmeraldDark,
-                badge = "Nature 🦁"
-            ),
-            WorldIslandData(
-                category = LearningCategory.SPACE,
-                islandName = "Cosmic Galaxy",
-                subtitle = "Space, Stars & Rockets",
-                description = "Blast off in a glowing rocket across sunlit constellations and moons!",
-                normalizedX = 0.50f,
-                normalizedY = 0.18f,
-                mainColor = SleekPurple,
-                accentColor = Color(0xFF4A148C),
-                badge = "Space 🚀"
+                badge = "🦁"
             ),
             WorldIslandData(
                 category = LearningCategory.FOOD,
+                realm = WorldRealm.NATURE_LIFE,
                 islandName = "Sunny Orchard",
                 subtitle = "Yummy Fruits & Treats",
-                description = "Pick crunchy apples, sweet bananas, and tasty bakery treats in the sun!",
-                normalizedX = 0.80f,
-                normalizedY = 0.30f,
+                description = "Pick crunchy apples, sweet bananas, and tasty treats!",
+                normalizedX = 0.50f,
+                normalizedY = 0.22f,
                 mainColor = SleekGold,
                 accentColor = SleekGoldDark,
-                badge = "Food 🍎"
+                badge = "🍎"
+            ),
+            WorldIslandData(
+                category = LearningCategory.NATURE,
+                realm = WorldRealm.NATURE_LIFE,
+                islandName = "Whispering Woods",
+                subtitle = "Forest & Weather",
+                description = "Explore tall pines, shining sunbeams, rain clouds, and flowers!",
+                normalizedX = 0.80f,
+                normalizedY = 0.30f,
+                mainColor = Color(0xFF2E7D32),
+                accentColor = Color(0xFF1B5E20),
+                badge = "🌲"
             ),
             WorldIslandData(
                 category = LearningCategory.HOME,
+                realm = WorldRealm.NATURE_LIFE,
                 islandName = "Cozy Town",
                 subtitle = "Everyday Objects",
-                description = "Explore cozy houses, books, clocks, chairs, and friendly town streets!",
-                normalizedX = 0.25f,
+                description = "Explore cozy houses, books, clocks, chairs, and friendly streets!",
+                normalizedX = 0.32f,
                 normalizedY = 0.72f,
                 mainColor = SleekOcean,
                 accentColor = SleekOceanDark,
-                badge = "Home 🏠"
+                badge = "🏠"
             ),
             WorldIslandData(
+                category = LearningCategory.FAMILY,
+                realm = WorldRealm.NATURE_LIFE,
+                islandName = "Kindred Cove",
+                subtitle = "Family & Friends",
+                description = "Say hello to mom, dad, grandparents, brothers, and best friends!",
+                normalizedX = 0.70f,
+                normalizedY = 0.72f,
+                mainColor = Color(0xFF009688),
+                accentColor = Color(0xFF00695C),
+                badge = "👨‍👩‍👧‍👦"
+            ),
+
+            // Realm 2: Play & Creativity (5 spacious islands)
+            WorldIslandData(
                 category = LearningCategory.COLORS,
+                realm = WorldRealm.PLAY_CREATIVE,
                 islandName = "Prism Haven",
-                subtitle = "Colors & Magical Shapes",
-                description = "Paint shimmering rainbow arcs, glowing circles, and colorful gemstone crystals!",
-                normalizedX = 0.52f,
-                normalizedY = 0.82f,
+                subtitle = "Colors & Shapes",
+                description = "Paint shimmering rainbow arcs, circles, and glowing crystals!",
+                normalizedX = 0.20f,
+                normalizedY = 0.28f,
                 mainColor = Color(0xFFAB47BC),
                 accentColor = Color(0xFF7B1FA2),
-                badge = "Colors 🎨"
+                badge = "🎨"
             ),
             WorldIslandData(
                 category = LearningCategory.ACTIONS,
+                realm = WorldRealm.PLAY_CREATIVE,
                 islandName = "Action Arena",
-                subtitle = "Movement & Action Verbs",
+                subtitle = "Movement & Verbs",
                 description = "Jump, run, dance, and swim with lively animated movements!",
-                normalizedX = 0.78f,
-                normalizedY = 0.68f,
+                normalizedX = 0.50f,
+                normalizedY = 0.22f,
                 mainColor = SleekCoral,
                 accentColor = Color(0xFFC2185B),
-                badge = "Actions 🏃"
+                badge = "🏃"
+            ),
+            WorldIslandData(
+                category = LearningCategory.MUSIC,
+                realm = WorldRealm.PLAY_CREATIVE,
+                islandName = "Melody Bay",
+                subtitle = "Music & Instruments",
+                description = "Strum guitars, tap drums, and play cheerful piano melodies!",
+                normalizedX = 0.80f,
+                normalizedY = 0.30f,
+                mainColor = SleekPurple,
+                accentColor = Color(0xFF5B1AA8),
+                badge = "🎵"
+            ),
+            WorldIslandData(
+                category = LearningCategory.SPORTS,
+                realm = WorldRealm.PLAY_CREATIVE,
+                islandName = "Champion Meadow",
+                subtitle = "Sports & Play",
+                description = "Kick soccer balls, shoot hoops, and cheer on every team!",
+                normalizedX = 0.32f,
+                normalizedY = 0.72f,
+                mainColor = Color(0xFFFF5722),
+                accentColor = Color(0xFFD84315),
+                badge = "⚽"
+            ),
+            WorldIslandData(
+                category = LearningCategory.CLOTHES,
+                realm = WorldRealm.PLAY_CREATIVE,
+                islandName = "Style Harbor",
+                subtitle = "Clothes & Dressing",
+                description = "Pick cozy hats, sneakers, coats, and sunny outfits!",
+                normalizedX = 0.70f,
+                normalizedY = 0.72f,
+                mainColor = Color(0xFFEC407A),
+                accentColor = Color(0xFFC2185B),
+                badge = "👕"
+            ),
+
+            // Realm 3: World & Wonders (5 spacious islands)
+            WorldIslandData(
+                category = LearningCategory.SPACE,
+                realm = WorldRealm.WORLD_WONDERS,
+                islandName = "Cosmic Galaxy",
+                subtitle = "Space, Stars & Rockets",
+                description = "Blast off in a glowing rocket across constellations and moons!",
+                normalizedX = 0.20f,
+                normalizedY = 0.28f,
+                mainColor = SleekPurple,
+                accentColor = Color(0xFF4A148C),
+                badge = "🚀"
+            ),
+            WorldIslandData(
+                category = LearningCategory.VEHICLES,
+                realm = WorldRealm.WORLD_WONDERS,
+                islandName = "Voyager Pier",
+                subtitle = "Vehicles & Travel",
+                description = "Zoom across land, sea, and sky in trains, boats, and planes!",
+                normalizedX = 0.50f,
+                normalizedY = 0.22f,
+                mainColor = Color(0xFF673AB7),
+                accentColor = Color(0xFF4527A0),
+                badge = "🚗"
+            ),
+            WorldIslandData(
+                category = LearningCategory.NUMBERS,
+                realm = WorldRealm.WORLD_WONDERS,
+                islandName = "Count Peak",
+                subtitle = "Numbers & Counting",
+                description = "Count glowing stars and climb number trails from one to ten!",
+                normalizedX = 0.80f,
+                normalizedY = 0.30f,
+                mainColor = Color(0xFFFF7043),
+                accentColor = Color(0xFFD84315),
+                badge = "🔢"
+            ),
+            WorldIslandData(
+                category = LearningCategory.BODY,
+                realm = WorldRealm.WORLD_WONDERS,
+                islandName = "Wellness Springs",
+                subtitle = "My Body & Health",
+                description = "Learn eyes, hands, heart, and healthy everyday habits!",
+                normalizedX = 0.32f,
+                normalizedY = 0.72f,
+                mainColor = Color(0xFF1565C0),
+                accentColor = Color(0xFF0D47A1),
+                badge = "👁️"
+            ),
+            WorldIslandData(
+                category = LearningCategory.FEELINGS,
+                realm = WorldRealm.WORLD_WONDERS,
+                islandName = "Sunshine Lagoon",
+                subtitle = "Feelings & Moods",
+                description = "Express happy, proud, calm, excited, and kind feelings!",
+                normalizedX = 0.70f,
+                normalizedY = 0.72f,
+                mainColor = Color(0xFF00ACC1),
+                accentColor = Color(0xFF00838F),
+                badge = "😊"
             )
         )
     }
 
-    var selectedIsland by remember { mutableStateOf(islands.first()) }
+    var selectedRealm by remember { mutableStateOf(WorldRealm.NATURE_LIFE) }
+    val islands = remember(selectedRealm, allIslands) {
+        allIslands.filter { it.realm == selectedRealm }
+    }
+
+    val masteryByCategory = remember(wordProgressList, allIslands) {
+        val masteredIds = wordProgressList.filter { it.isMastered }.map { it.wordId }.toSet()
+        allIslands.associate { island ->
+            val words = viewModel.getWordsForCategory(island.category)
+            island.category to IslandMastery(
+                mastered = words.count { it.id in masteredIds },
+                total = words.size
+            )
+        }
+    }
+
+    var selectedIsland by remember(selectedRealm) { mutableStateOf(islands.first()) }
+    val colorScheme = MaterialTheme.colorScheme
+
+    val bgGradient = if (isDarkMode) {
+        listOf(Color(0xFF0A1628), Color(0xFF10223D), Color(0xFF162D4F))
+    } else {
+        listOf(Color(0xFFE8F7FD), Color(0xFFD3EEF9), Color(0xFFBCE3F5))
+    }
+    val mapSurfaceColor = if (isDarkMode) Color(0xFF122742) else Color(0xFFC7EBF9)
+    val mapBorderColor = if (isDarkMode) Color(0xFF2D5986) else Color(0xFF90CAF9)
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFFE8F7FD),
-                        Color(0xFFD3EEF9),
-                        Color(0xFFBCE3F5)
-                    )
-                )
-            )
+            .background(brush = Brush.verticalGradient(colors = bgGradient))
     ) {
         val isCompactScreen = maxWidth < 700.dp
 
-        Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+        ) {
             // World Map Top Header Bar (Adaptive for TV and Mobile)
             Row(
                 modifier = Modifier
@@ -217,7 +367,7 @@ fun WorldMapScreen(
                     .padding(
                         start = if (isCompactScreen) 14.dp else 24.dp,
                         end = if (isCompactScreen) 14.dp else 24.dp,
-                        top = if (isCompactScreen) 0.dp else 12.dp,
+                        top = if (isCompactScreen) 4.dp else 12.dp,
                         bottom = if (isCompactScreen) 6.dp else 12.dp
                     ),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -225,79 +375,134 @@ fun WorldMapScreen(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     FocusableCard(
                         onClick = onBack,
                         shape = RoundedCornerShape(16.dp),
-                        backgroundColor = SleekSurface,
-                        unfocusedBorderColor = SleekSurfaceBorder,
+                        backgroundColor = colorScheme.surface,
+                        unfocusedBorderColor = colorScheme.outline,
                         focusedBorderColor = SleekGold,
                         testTag = "world_map_back_button"
                     ) {
                         Box(
-                            modifier = Modifier.padding(10.dp),
+                            modifier = Modifier.size(48.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = SleekTextDark
+                                contentDescription = stringResource(R.string.cd_back),
+                                tint = colorScheme.onSurface
                             )
                         }
                     }
 
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(text = "🗺️", fontSize = 22.sp)
+                            Text(text = "🗺️", fontSize = 20.sp)
                             Text(
-                                text = "Lumi's World Map",
-                                style = MaterialTheme.typography.titleLarge,
+                                text = stringResource(R.string.world_map_title),
+                                style = if (isCompactScreen) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Black,
-                                color = SleekTextDark
+                                color = colorScheme.onBackground,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         Text(
                             text = if (isCompactScreen) {
-                                "CHOOSE AN ISLAND • ${targetLanguage.displayName.substringBefore(" ").uppercase()}"
+                                stringResource(
+                                    R.string.world_map_choose_compact,
+                                    targetLanguage.displayName.substringBefore(" ").uppercase()
+                                )
                             } else {
-                                "SELECT AN ISLAND TO START YOUR LESSON IN ${targetLanguage.displayName.uppercase()}"
+                                stringResource(
+                                    R.string.world_map_choose_wide,
+                                    targetLanguage.displayName.uppercase()
+                                )
                             },
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = SleekTextSubtle,
-                            letterSpacing = 0.8.sp
+                            color = colorScheme.onSurfaceVariant,
+                            letterSpacing = 0.8.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
+                Spacer(modifier = Modifier.width(8.dp))
+
                 // Stars Badge
                 Surface(
                     shape = RoundedCornerShape(18.dp),
-                    color = SleekSurface,
-                    border = BorderStroke(1.5.dp, SleekGoldDark.copy(alpha = 0.3f)),
+                    color = colorScheme.surface,
+                    border = BorderStroke(1.5.dp, SleekGold.copy(alpha = 0.45f)),
                     shadowElevation = 2.dp
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Star,
-                            contentDescription = "Stars",
+                            contentDescription = stringResource(R.string.cd_stars),
                             tint = SleekGold,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "$points Stars",
+                            text = stringResource(R.string.world_map_stars_count, points),
                             fontWeight = FontWeight.Bold,
-                            color = SleekTextDark,
-                            fontSize = 14.sp
+                            color = colorScheme.onSurface,
+                            fontSize = 13.sp
                         )
+                    }
+                }
+            }
+
+            // Clean 3-Realm Selector so all 15 islands stay spacious & easy to explore
+            val realmOptions = listOf(
+                Triple(WorldRealm.NATURE_LIFE, "🌿", R.string.world_realm_nature),
+                Triple(WorldRealm.PLAY_CREATIVE, "🎨", R.string.world_realm_play),
+                Triple(WorldRealm.WORLD_WONDERS, "🚀", R.string.world_realm_wonders)
+            )
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = if (isCompactScreen) 14.dp else 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+            ) {
+                items(realmOptions) { (realm, emoji, labelRes) ->
+                    val isSelected = selectedRealm == realm
+                    FocusableCard(
+                        onClick = { selectedRealm = realm },
+                        shape = RoundedCornerShape(16.dp),
+                        backgroundColor = if (isSelected) SleekEmerald else colorScheme.surface,
+                        unfocusedBorderColor = if (isSelected) SleekEmeraldDark else colorScheme.outline,
+                        focusedBorderColor = SleekGold,
+                        testTag = "world_realm_${realm.name.lowercase()}"
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(text = emoji, fontSize = 15.sp)
+                            Text(
+                                text = stringResource(labelRes),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isSelected) Color.White else colorScheme.onSurface
+                            )
+                        }
                     }
                 }
             }
@@ -311,18 +516,19 @@ fun WorldMapScreen(
                         .padding(horizontal = 20.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
-                    // Interactive Map Canvas Area (70% width)
                     Box(
                         modifier = Modifier
-                            .weight(0.68f)
+                            .weight(0.66f)
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(32.dp))
-                            .background(Color(0xFFC7EBF9))
-                            .border(2.dp, Color(0xFF90CAF9), RoundedCornerShape(32.dp))
+                            .background(mapSurfaceColor)
+                            .border(2.dp, mapBorderColor, RoundedCornerShape(32.dp))
                     ) {
                         InteractiveMapCanvas(
                             islands = islands,
+                            masteryByCategory = masteryByCategory,
                             selectedIsland = selectedIsland,
+                            isDarkMode = isDarkMode,
                             onIslandSelected = { island ->
                                 selectedIsland = island
                                 viewModel.speakLumi("Welcome to ${island.islandName}! ${island.subtitle}")
@@ -332,11 +538,11 @@ fun WorldMapScreen(
                         )
                     }
 
-                    // Island Inspection & Launch Lesson Card (32% width)
                     IslandDetailPanel(
                         island = selectedIsland,
+                        mastery = masteryByCategory[selectedIsland.category] ?: IslandMastery(0, 0),
                         modifier = Modifier
-                            .weight(0.32f)
+                            .weight(0.34f)
                             .fillMaxHeight(),
                         onLaunch = {
                             viewModel.setActiveCategory(selectedIsland.category)
@@ -347,29 +553,25 @@ fun WorldMapScreen(
                     )
                 }
             } else {
-                // Mobile Portrait Layout: Interactive Visual Archipelago Map with Bottom Carousel Card
+                // Mobile Portrait Layout: Interactive Visual Archipelago Map + Quick Chips + Detail Card
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(
-                            start = 12.dp,
-                            end = 12.dp,
-                            top = 2.dp,
-                            bottom = 6.dp
-                        )
+                        .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 6.dp)
                 ) {
-                    // Archipelago Visual Map
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(280.dp)
+                            .height(250.dp)
                             .clip(RoundedCornerShape(24.dp))
-                            .background(Color(0xFFC7EBF9))
-                            .border(1.5.dp, Color(0xFF90CAF9), RoundedCornerShape(24.dp))
+                            .background(mapSurfaceColor)
+                            .border(1.5.dp, mapBorderColor, RoundedCornerShape(24.dp))
                     ) {
                         InteractiveMapCanvas(
                             islands = islands,
+                            masteryByCategory = masteryByCategory,
                             selectedIsland = selectedIsland,
+                            isDarkMode = isDarkMode,
                             onIslandSelected = { island ->
                                 selectedIsland = island
                                 viewModel.speakLumi("Welcome to ${island.islandName}!")
@@ -379,49 +581,57 @@ fun WorldMapScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     // Island Quick Selection Row
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         items(islands) { island ->
                             val isSelected = island.category == selectedIsland.category
+                            val m = masteryByCategory[island.category] ?: IslandMastery(0, 0)
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
-                                color = if (isSelected) island.mainColor else SleekSurface,
+                                color = if (isSelected) island.mainColor else colorScheme.surface,
                                 border = BorderStroke(
                                     1.5.dp,
-                                    if (isSelected) island.accentColor else SleekSurfaceBorder
+                                    if (isSelected) island.accentColor else colorScheme.outline
                                 ),
                                 modifier = Modifier
+                                    .minimumInteractiveComponentSize()
                                     .clickable { selectedIsland = island }
                                     .testTag("island_chip_${island.category.id}")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Text(text = island.category.emoji, fontSize = 16.sp)
+                                    Text(text = island.category.emoji, fontSize = 15.sp)
                                     Text(
                                         text = island.islandName,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isSelected) Color.White else SleekTextDark
+                                        color = if (isSelected) Color.White else colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "${m.mastered}/${m.total}",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (isSelected) Color.White.copy(alpha = 0.9f) else SleekGold
                                     )
                                 }
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                    // Detail Launch Card
                     IslandDetailPanel(
                         island = selectedIsland,
+                        mastery = masteryByCategory[selectedIsland.category] ?: IslandMastery(0, 0),
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
@@ -436,24 +646,24 @@ fun WorldMapScreen(
             }
         }
 
-        // Mascot in Bottom Corner
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(
-                    end = if (isCompactScreen) 10.dp else 16.dp,
-                    bottom = if (isCompactScreen) 8.dp else 12.dp
+        // Mascot in Bottom Corner (Wide screens / tablets / TV only so compact CTA is never overlapped)
+        if (!isCompactScreen) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(end = 16.dp, bottom = 12.dp)
+            ) {
+                LumiMascot(
+                    mood = mascotMood,
+                    isSpeaking = isSpeaking,
+                    thoughtBubbleEmoji = mascotBubble ?: selectedIsland.category.emoji,
+                    size = 108.dp,
+                    onClick = {
+                        viewModel.speakLumi("Tap any island on the map to explore lessons in ${targetLanguage.displayName}!")
+                    }
                 )
-        ) {
-            LumiMascot(
-                mood = mascotMood,
-                isSpeaking = isSpeaking,
-                thoughtBubbleEmoji = mascotBubble ?: selectedIsland.category.emoji,
-                size = if (isCompactScreen) 75.dp else 115.dp,
-                onClick = {
-                    viewModel.speakLumi("Tap any island on the map to explore lessons in ${targetLanguage.displayName}!")
-                }
-            )
+            }
         }
     }
 }
@@ -462,7 +672,9 @@ fun WorldMapScreen(
 @Composable
 fun InteractiveMapCanvas(
     islands: List<WorldIslandData>,
+    masteryByCategory: Map<LearningCategory, IslandMastery>,
     selectedIsland: WorldIslandData,
+    isDarkMode: Boolean,
     onIslandSelected: (WorldIslandData) -> Unit,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     sharedTransitionScope: SharedTransitionScope? = null
@@ -484,7 +696,7 @@ fun InteractiveMapCanvas(
 
         // Background Sea Current Trails Canvas
         Canvas(modifier = Modifier.fillMaxSize()) {
-            // Draw gentle ocean routes connecting islands
+            val trailColor = if (isDarkMode) Color(0x6664B5F6) else Color(0x604FC3F7)
             for (i in 0 until islands.size - 1) {
                 val start = islands[i]
                 val end = islands[i + 1]
@@ -492,7 +704,7 @@ fun InteractiveMapCanvas(
                 val p2 = Offset(end.normalizedX * widthPx, end.normalizedY * heightPx)
 
                 drawLine(
-                    color = Color(0x604FC3F7),
+                    color = trailColor,
                     start = p1,
                     end = p2,
                     strokeWidth = 4.dp.toPx(),
@@ -504,17 +716,21 @@ fun InteractiveMapCanvas(
         // Render Islands as Focusable, D-pad accessible & Tappable nodes
         islands.forEach { island ->
             val isSelected = island.category == selectedIsland.category
+            val mastery = masteryByCategory[island.category] ?: IslandMastery(0, 0)
 
-            val islandOffsetXDp = (island.normalizedX * maxWidth.value).dp - 44.dp
-            val islandOffsetYDp = (island.normalizedY * maxHeight.value).dp - 44.dp
+            val maxX = (maxWidth - 96.dp).coerceAtLeast(0.dp)
+            val maxY = (maxHeight - 96.dp).coerceAtLeast(0.dp)
+            val islandOffsetXDp = ((island.normalizedX * maxWidth.value).dp - 46.dp).coerceIn(0.dp, maxX)
+            val islandOffsetYDp = ((island.normalizedY * maxHeight.value).dp - 46.dp).coerceIn(0.dp, maxY)
 
             Box(
                 modifier = Modifier
                     .offset(x = islandOffsetXDp, y = islandOffsetYDp)
-                    .size(88.dp)
+                    .size(96.dp)
             ) {
                 FocusableIslandNode(
                     island = island,
+                    mastery = mastery,
                     isSelected = isSelected,
                     onClick = { onIslandSelected(island) },
                     animatedVisibilityScope = animatedVisibilityScope,
@@ -529,6 +745,7 @@ fun InteractiveMapCanvas(
 @Composable
 fun FocusableIslandNode(
     island: WorldIslandData,
+    mastery: IslandMastery,
     isSelected: Boolean,
     onClick: () -> Unit,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -536,8 +753,9 @@ fun FocusableIslandNode(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
+    val colorScheme = MaterialTheme.colorScheme
 
-    val pulseScale = if (isSelected || isFocused) 1.15f else 1.0f
+    val pulseScale = if (isSelected || isFocused) 1.12f else 1.0f
 
     val discSharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
@@ -561,39 +779,59 @@ fun FocusableIslandNode(
             )
             .testTag("island_node_${island.category.id}")
     ) {
-        // Island Island Disc with Emoji
-        Surface(
-            shape = CircleShape,
-            color = if (isSelected || isFocused) island.mainColor else SleekSurface,
-            border = BorderStroke(
-                if (isSelected || isFocused) 3.dp else 2.dp,
-                if (isSelected || isFocused) island.accentColor else island.mainColor.copy(alpha = 0.5f)
-            ),
-            shadowElevation = if (isSelected || isFocused) 8.dp else 3.dp,
-            modifier = Modifier
-                .size(62.dp)
-                .then(discSharedModifier)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(text = island.category.emoji, fontSize = 32.sp)
+        Box(contentAlignment = Alignment.TopEnd) {
+            Surface(
+                shape = CircleShape,
+                color = if (isSelected || isFocused) island.mainColor else colorScheme.surface,
+                border = BorderStroke(
+                    if (isSelected || isFocused) 3.dp else 2.dp,
+                    if (isSelected || isFocused) island.accentColor else island.mainColor.copy(alpha = 0.6f)
+                ),
+                shadowElevation = if (isSelected || isFocused) 8.dp else 3.dp,
+                modifier = Modifier
+                    .size(58.dp)
+                    .then(discSharedModifier)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(text = island.category.emoji, fontSize = 30.sp)
+                }
+            }
+
+            // Compact mastery pill on island node
+            if (mastery.total > 0) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (mastery.mastered >= mastery.total) SleekEmerald else colorScheme.surface,
+                    border = BorderStroke(1.dp, SleekGold.copy(alpha = 0.7f)),
+                    shadowElevation = 2.dp
+                ) {
+                    Text(
+                        text = "${mastery.mastered}/${mastery.total}★",
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Black,
+                        color = if (mastery.mastered >= mastery.total) Color.White else colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                    )
+                }
             }
         }
 
         // Island Label Pill
         Surface(
             shape = RoundedCornerShape(10.dp),
-            color = if (isSelected || isFocused) island.accentColor else Color(0xDDFFFFFF),
+            color = if (isSelected || isFocused) island.accentColor else colorScheme.surface.copy(alpha = 0.92f),
             modifier = Modifier
-                .padding(top = 4.dp)
+                .padding(top = 3.dp)
                 .shadow(2.dp, RoundedCornerShape(10.dp))
         ) {
             Text(
                 text = island.islandName,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (isSelected || isFocused) Color.White else SleekTextDark,
+                color = if (isSelected || isFocused) Color.White else colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -603,11 +841,13 @@ fun FocusableIslandNode(
 @Composable
 fun IslandDetailPanel(
     island: WorldIslandData,
+    mastery: IslandMastery,
     onLaunch: () -> Unit,
     modifier: Modifier = Modifier,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     sharedTransitionScope: SharedTransitionScope? = null
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     val containerSharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
             Modifier.sharedElement(
@@ -621,19 +861,23 @@ fun IslandDetailPanel(
 
     Surface(
         shape = RoundedCornerShape(28.dp),
-        color = SleekSurface,
-        border = BorderStroke(2.dp, island.mainColor.copy(alpha = 0.35f)),
+        color = colorScheme.surface,
+        border = BorderStroke(2.dp, island.mainColor.copy(alpha = 0.4f)),
         shadowElevation = 4.dp,
         modifier = modifier.then(containerSharedModifier)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(20.dp),
+                .padding(18.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Column {
-                // Top Tag & Category
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                // Top Tag & Kid Safe Pill
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -641,27 +885,27 @@ fun IslandDetailPanel(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = island.mainColor.copy(alpha = 0.15f),
-                        border = BorderStroke(1.dp, island.accentColor.copy(alpha = 0.3f))
+                        color = island.mainColor.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, island.mainColor.copy(alpha = 0.4f))
                     ) {
                         Text(
                             text = island.badge,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Black,
-                            color = island.accentColor,
+                            color = island.mainColor,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
 
                     Text(
-                        text = "⭐ 100% Kid Safe",
+                        text = stringResource(R.string.world_map_kid_safe),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = SleekEmerald
                     )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -669,28 +913,73 @@ fun IslandDetailPanel(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(20.dp),
-                        color = island.mainColor.copy(alpha = 0.12f),
-                        modifier = Modifier.size(60.dp)
+                        color = island.mainColor.copy(alpha = 0.14f),
+                        modifier = Modifier.size(56.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text(text = island.category.emoji, fontSize = 36.sp)
+                            Text(text = island.category.emoji, fontSize = 34.sp)
                         }
                     }
 
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = island.islandName,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Black,
-                            color = SleekTextDark
+                            color = colorScheme.onSurface
                         )
                         Text(
                             text = island.subtitle,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = island.accentColor
+                            color = island.mainColor
                         )
                     }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Island Mastery Progress Bar
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colorScheme.surfaceVariant.copy(alpha = 0.7f))
+                        .padding(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.world_map_island_mastery,
+                                mastery.mastered,
+                                mastery.total
+                            ),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colorScheme.onSurface
+                        )
+                        Text(
+                            text = "${(mastery.progress * 100).toInt()}%",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black,
+                            color = island.mainColor
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    LinearProgressIndicator(
+                        progress = { mastery.progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(4.dp)),
+                        color = island.mainColor,
+                        trackColor = colorScheme.outline.copy(alpha = 0.35f),
+                        strokeCap = StrokeCap.Round
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -698,10 +987,12 @@ fun IslandDetailPanel(
                 Text(
                     text = island.description,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = SleekTextMuted,
+                    color = colorScheme.onSurfaceVariant,
                     lineHeight = 18.sp
                 )
             }
+
+            Spacer(modifier = Modifier.height(10.dp))
 
             // Launch Island Exploration Button
             FocusableCard(
@@ -710,7 +1001,7 @@ fun IslandDetailPanel(
                 backgroundColor = island.mainColor,
                 unfocusedBorderColor = island.accentColor,
                 focusedBorderColor = SleekGold,
-                focusedScale = 1.05f,
+                focusedScale = 1.04f,
                 elevation = 4.dp,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -719,7 +1010,8 @@ fun IslandDetailPanel(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 14.dp),
+                        .heightIn(min = 48.dp)
+                        .padding(vertical = 12.dp, horizontal = 12.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -730,8 +1022,8 @@ fun IslandDetailPanel(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Start Island Lessons 🚀",
-                        fontSize = 16.sp,
+                        text = stringResource(R.string.world_map_start_lessons),
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Black,
                         color = Color.White
                     )

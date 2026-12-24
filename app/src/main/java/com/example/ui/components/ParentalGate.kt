@@ -89,8 +89,8 @@ fun ParentalGate(
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(containerColor = SleekSurface),
-            border = BorderStroke(1.5.dp, SleekSurfaceBorder),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
             elevation = CardDefaults.cardElevation(defaultElevation = 16.dp),
             modifier = Modifier
                 .fillMaxWidth(0.95f)
@@ -124,22 +124,22 @@ fun ParentalGate(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Black,
-                    color = SleekTextDark
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
-                    color = SleekTextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 6.dp)
                 )
 
                 // Math Equation Box (Single-line guaranteed, bold, high-contrast)
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = Color(0xFFFFF9F2),
-                    border = BorderStroke(2.dp, SleekSurfaceBorder),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier.padding(vertical = 8.dp)
                 ) {
                     Row(
@@ -151,7 +151,7 @@ fun ParentalGate(
                             text = "$num1 + $num2 = ?",
                             fontSize = 28.sp,
                             fontWeight = FontWeight.Black,
-                            color = SleekTextDark,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             softWrap = false,
                             textAlign = TextAlign.Center
@@ -192,8 +192,8 @@ fun ParentalGate(
                              modifier = Modifier.weight(1f),
                              shape = RoundedCornerShape(18.dp),
                              testTag = "parental_gate_option_$opt",
-                             backgroundColor = SleekSurface,
-                             unfocusedBorderColor = SleekSurfaceBorder,
+                             backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
+                             unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                              focusedBorderColor = SleekEmerald,
                              focusedScale = 1.06f
                         ) {
@@ -201,7 +201,7 @@ fun ParentalGate(
                                 text = "$opt",
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.Black,
-                                color = SleekTextDark,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -216,15 +216,15 @@ fun ParentalGate(
                 // Safety / Compliance Footnote (High contrast and clear)
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = SleekEmerald.copy(alpha = 0.12f),
-                    border = BorderStroke(1.dp, SleekEmerald.copy(alpha = 0.3f)),
+                    color = SleekEmerald.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, SleekEmerald.copy(alpha = 0.35f)),
                     modifier = Modifier.padding(bottom = 12.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.parent_gate_coppa),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = SleekEmeraldDark,
+                        color = SleekEmerald,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                     )
                 }
@@ -232,8 +232,8 @@ fun ParentalGate(
                 FocusableCard(
                     onClick = onDismiss,
                     shape = RoundedCornerShape(16.dp),
-                    backgroundColor = SleekSurface,
-                    unfocusedBorderColor = SleekSurfaceBorder,
+                    backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                     focusedBorderColor = SleekCoral,
                     focusedScale = 1.04f,
                     testTag = "parental_gate_cancel_button",
@@ -241,7 +241,7 @@ fun ParentalGate(
                 ) {
                     Text(
                         text = stringResource(R.string.parent_gate_back),
-                        color = SleekTextDark,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center,

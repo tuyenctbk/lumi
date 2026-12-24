@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -122,8 +124,7 @@ fun FindItGameScreen(
         val currentTarget = targetItem
         if (currentTarget != null && !isGameFinished) {
             delay(400)
-            val foreignWord = currentTarget.translations[targetLanguage.code] ?: currentTarget.englishWord
-            viewModel.speakLumi("Find the $foreignWord!", MascotMood.HAPPY)
+            viewModel.speakPromptThenWord("Find", currentTarget, MascotMood.HAPPY)
         }
     }
 
@@ -131,14 +132,17 @@ fun FindItGameScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .testTag("find_it_game_screen")
+            .testTag("find_it_game_screen"),
+        contentAlignment = Alignment.TopCenter
     ) {
         val isLandscape = maxWidth > maxHeight
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .widthIn(max = 900.dp)
                 .statusBarsPadding()
+                .navigationBarsPadding()
                 .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 16.dp)
         ) {
             // Top Header Row
@@ -153,7 +157,7 @@ fun FindItGameScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_back),
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -165,7 +169,7 @@ fun FindItGameScreen(
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
                         Text(
-                            text = "🔎 FIND IT MODE",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.game_find_it_title),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = SleekOcean,
@@ -183,16 +187,16 @@ fun FindItGameScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Star,
-                                contentDescription = "Stars",
+                                contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_stars),
                                 tint = SleekGold,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Round $currentRound/$totalRounds",
+                                text = androidx.compose.ui.res.stringResource(com.example.R.string.game_round_counter, currentRound, totalRounds),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = SleekTextDark
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -223,13 +227,13 @@ fun FindItGameScreen(
 
                     Column(horizontalAlignment = Alignment.Start) {
                         Text(
-                            text = "Listen closely to Lumi!",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.game_listen_closely),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
-                            color = SleekTextMuted
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "Find: \"$targetTranslation\"",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.game_find_target, targetTranslation),
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Black,
                             color = SleekEmerald
@@ -237,7 +241,6 @@ fun FindItGameScreen(
 
                         Spacer(modifier = Modifier.height(6.dp))
 
-                        // Audio Replay Button
                         Button(
                             onClick = {
                                 if (currentTarget != null) {
@@ -250,13 +253,13 @@ fun FindItGameScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.VolumeUp,
-                                contentDescription = "Replay Audio",
+                                contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.game_listen_again),
                                 tint = Color.White,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Listen Again 🔊",
+                                text = androidx.compose.ui.res.stringResource(com.example.R.string.game_listen_again),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
@@ -298,7 +301,7 @@ fun FindItGameScreen(
                                         viewModel.onAnswerGiven(item.id, isCorrect = true)
                                         viewModel.speakLumi("Hooray! That's correct! 🌟", MascotMood.SUPERSTAR)
                                     } else {
-                                        viewModel.onAnswerGiven(item.id, isCorrect = false)
+                                        viewModel.onAnswerGiven(currentTarget!!.id, isCorrect = false)
                                         viewModel.speakLumi("Oops! Try listening again!", MascotMood.ENCOURAGING)
                                     }
 
@@ -333,6 +336,8 @@ fun FindItGameScreen(
                     onPlayAgain = {
                         currentRound = 1
                         correctCount = 0
+                        selectedItem = null
+                        isAnswered = false
                         isGameFinished = false
                     },
                     onBack = onBack

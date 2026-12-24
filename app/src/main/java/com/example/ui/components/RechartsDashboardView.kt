@@ -115,19 +115,23 @@ fun RechartsDashboardView(
 
         last7Days.mapIndexed { index, (dateStr, dayName) ->
             val stat = statsMap[dateStr]
-            val words = stat?.wordsPracticed ?: if (index == 6) 6 else if (index == 5) 4 else 2
+            val words = stat?.wordsPracticed ?: 0
             runningCumulative += words
-            val acc = stat?.accuracy ?: if (index >= 4) 0.92f else 0.85f
-            val duration = stat?.minutesPracticed ?: ((words * 25) / 60)
-            val profScore = (acc * 60f + (runningCumulative.coerceAtMost(40) * 0.8f) + (index * 2)).toInt().coerceIn(12, 98)
+            val acc = stat?.accuracy ?: 0f
+            val duration = stat?.minutesPracticed ?: 0
+            val profScore = if (words > 0 || runningCumulative > 0) {
+                (acc * 60f + (runningCumulative.coerceAtMost(40) * 1.0f)).toInt().coerceIn(5, 100)
+            } else {
+                0
+            }
 
             RechartsDataPoint(
                 label = dateStr,
                 dayName = dayName,
                 wordsLearned = words,
-                cumulativeWords = runningCumulative.coerceAtLeast(words),
+                cumulativeWords = runningCumulative,
                 accuracy = acc,
-                durationMinutes = duration.coerceAtLeast(3),
+                durationMinutes = duration,
                 proficiencyScore = profScore
             )
         }
@@ -142,127 +146,139 @@ fun RechartsDashboardView(
             .fillMaxWidth()
             .testTag("recharts_dashboard_container")
     ) {
-        Column(
-            modifier = Modifier.padding(22.dp)
+        androidx.compose.foundation.layout.BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp)
         ) {
-            // Header & Tab Switcher
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = SleekOcean.copy(alpha = 0.15f),
-                            modifier = Modifier.size(32.dp)
+            val isCompact = maxWidth < 520.dp
+
+            Column(modifier = Modifier.fillMaxWidth()) {
+                val titleBlock: @Composable () -> Unit = {
+                    Column {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text("📈", fontSize = 16.sp)
+                            Surface(
+                                shape = CircleShape,
+                                color = SleekOcean.copy(alpha = 0.15f),
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text("📈", fontSize = 16.sp)
+                                }
                             }
+                            Text(
+                                text = androidx.compose.ui.res.stringResource(com.example.R.string.analytics_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Black,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
                         }
                         Text(
-                            text = "Analytics & Learning Curves",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Black,
-                            color = MaterialTheme.colorScheme.onSurface
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.analytics_subtitle),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp)
                         )
                     }
-                    Text(
-                        text = "Real-time vocabulary acquisition and retention over the past 7 days",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 2.dp)
+                }
+
+                val tabsBlock: @Composable () -> Unit = {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                    ) {
+                        Row(modifier = Modifier.padding(3.dp)) {
+                            RechartsTabButton(
+                                title = "Proficiency",
+                                selected = selectedChartTab == 0,
+                                onClick = { selectedChartTab = 0 },
+                                testTag = "tab_proficiency_curve"
+                            )
+                            RechartsTabButton(
+                                title = "Growth",
+                                selected = selectedChartTab == 1,
+                                onClick = { selectedChartTab = 1 },
+                                testTag = "tab_growth_area"
+                            )
+                            RechartsTabButton(
+                                title = "Volume",
+                                selected = selectedChartTab == 2,
+                                onClick = { selectedChartTab = 2 },
+                                testTag = "tab_daily_volume"
+                            )
+                        }
+                    }
+                }
+
+                if (isCompact) {
+                    titleBlock()
+                    Spacer(modifier = Modifier.height(10.dp))
+                    tabsBlock()
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) { titleBlock() }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        tabsBlock()
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                when (selectedChartTab) {
+                    0 -> RechartsProficiencyLineChart(
+                        data = chartData,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(190.dp)
+                    )
+                    1 -> RechartsAreaGrowthChart(
+                        data = chartData,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(190.dp)
+                    )
+                    else -> RechartsVolumeBarChart(
+                        data = chartData,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(190.dp)
                     )
                 }
 
-                // Tab Switcher
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                ) {
-                    Row(modifier = Modifier.padding(3.dp)) {
-                        RechartsTabButton(
-                            title = "Proficiency",
-                            selected = selectedChartTab == 0,
-                            onClick = { selectedChartTab = 0 },
-                            testTag = "tab_proficiency_curve"
-                        )
-                        RechartsTabButton(
-                            title = "Growth Area",
-                            selected = selectedChartTab == 1,
-                            onClick = { selectedChartTab = 1 },
-                            testTag = "tab_growth_area"
-                        )
-                        RechartsTabButton(
-                            title = "Daily Volume",
-                            selected = selectedChartTab == 2,
-                            onClick = { selectedChartTab = 2 },
-                            testTag = "tab_daily_volume"
-                        )
-                    }
-                }
-            }
+                Spacer(modifier = Modifier.height(14.dp))
 
-            Spacer(modifier = Modifier.height(18.dp))
-
-            // Chart Render Canvas
-            when (selectedChartTab) {
-                0 -> RechartsProficiencyLineChart(
-                    data = chartData,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp)
-                )
-                1 -> RechartsAreaGrowthChart(
-                    data = chartData,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp)
-                )
-                else -> RechartsVolumeBarChart(
-                    data = chartData,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Legend & Summary Pills
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     RechartsLegendItem(color = SleekEmerald, label = "Cumulative Vocabulary")
                     RechartsLegendItem(color = SleekOcean, label = "Daily Practice")
-                    RechartsLegendItem(color = SleekGoldDark, label = "Accuracy %")
-                }
+                    RechartsLegendItem(color = SleekGold, label = "Accuracy %")
 
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = SleekEmerald.copy(alpha = 0.12f),
-                    border = BorderStroke(1.dp, SleekEmerald.copy(alpha = 0.3f))
-                ) {
-                    Text(
-                        text = "🚀 +${chartData.sumOf { it.wordsLearned }} words this week",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = SleekEmeraldDark,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = SleekEmerald.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, SleekEmerald.copy(alpha = 0.3f))
+                    ) {
+                        Text(
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.analytics_words_this_week, chartData.sumOf { it.wordsLearned }),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = SleekEmerald,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
                 }
             }
         }
@@ -477,7 +493,7 @@ fun RechartsAreaGrowthChart(
                         color = SleekEmerald
                     )
                     Text(
-                        text = "(+${item.wordsLearned} today)",
+                        text = androidx.compose.ui.res.stringResource(com.example.R.string.analytics_words_today, item.wordsLearned),
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -671,7 +687,7 @@ fun RechartsProficiencyLineChart(
                 // High Contrast Line Stroke
                 drawPath(
                     path = linePath,
-                    color = SleekGoldDark,
+                    color = SleekGold,
                     style = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round)
                 )
 
@@ -683,7 +699,7 @@ fun RechartsProficiencyLineChart(
                         center = pt
                     )
                     drawCircle(
-                        color = SleekGoldDark,
+                        color = SleekGold,
                         radius = 4.dp.toPx(),
                         center = pt
                     )
@@ -714,7 +730,7 @@ fun RechartsProficiencyLineChart(
                         text = "${item.proficiencyScore}pt",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = SleekGoldDark
+                        color = SleekGold
                     )
                 }
             }
