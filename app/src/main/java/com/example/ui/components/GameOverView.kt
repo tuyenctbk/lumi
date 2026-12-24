@@ -59,7 +59,7 @@ fun GameOverView(
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Default.Star,
-                    contentDescription = "Star",
+                    contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_star),
                     tint = SleekGold,
                     modifier = Modifier.size(68.dp)
                 )

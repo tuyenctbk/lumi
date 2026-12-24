@@ -75,6 +75,23 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val uiPrefs = getSharedPreferences("lumi_ui_prefs", MODE_PRIVATE)
+        val reloadProfileScopedPrefs: (String) -> Unit = { profileId ->
+            viewModel.loadUnlockedStickers(
+                com.example.util.ProfilePrefsHelper.getUnlockedStickers(uiPrefs, profileId)
+            )
+            viewModel.loadClaimedDailyQuests(
+                savedDate = com.example.util.ProfilePrefsHelper.getDailyQuestsDate(uiPrefs, profileId),
+                claimedIds = com.example.util.ProfilePrefsHelper.getClaimedDailyQuestIds(uiPrefs, profileId)
+            )
+            viewModel.loadFavoriteWords(
+                com.example.util.ProfilePrefsHelper.getFavoriteWordIds(uiPrefs, profileId)
+            )
+            viewModel.loadSavedQuestPacksJson(
+                com.example.util.ProfilePrefsHelper.getSavedQuestPacksJson(uiPrefs, profileId)
+            )
+        }
+        viewModel.onProfileSwitchedHook = reloadProfileScopedPrefs
+
         if (!viewModel.hasLoadedUiPrefs) {
             viewModel.setDarkMode(uiPrefs.getBoolean("dark_mode", false))
             viewModel.setSlowSpeechMode(uiPrefs.getBoolean("slow_speech_mode", false))
@@ -82,22 +99,22 @@ class MainActivity : ComponentActivity() {
                 name = uiPrefs.getString("child_name", "") ?: "",
                 avatar = uiPrefs.getString("child_avatar", "🦊") ?: "🦊"
             )
-            val savedStickers = uiPrefs.getStringSet("unlocked_stickers", emptySet()) ?: emptySet()
-            viewModel.loadUnlockedStickers(savedStickers.toSet())
-            viewModel.loadClaimedDailyQuests(
-                savedDate = uiPrefs.getString("daily_quests_date", null),
-                claimedIds = (uiPrefs.getStringSet("daily_quests_claimed", emptySet()) ?: emptySet()).toSet()
-            )
-            val savedFavorites = uiPrefs.getStringSet("favorite_word_ids", emptySet()) ?: emptySet()
-            viewModel.loadFavoriteWords(savedFavorites.toSet())
-            viewModel.loadSavedQuestPacksJson(uiPrefs.getString("saved_quest_packs_json", null))
+            reloadProfileScopedPrefs(viewModel.activeProfileId.value)
             viewModel.hasLoadedUiPrefs = true
         }
+
+        val initialOpenRoute = intent?.getStringExtra(com.example.widget.LumiStreakWidgetProvider.EXTRA_OPEN_ROUTE)
+
         setContent {
             val isDark by viewModel.isDarkMode.collectAsState()
             val isSlowSpeech by viewModel.isSlowSpeechMode.collectAsState()
+            val activeProfileId by viewModel.activeProfileId.collectAsState()
             val childName by viewModel.childName.collectAsState()
             val childAvatar by viewModel.childAvatar.collectAsState()
+            val targetLanguage by viewModel.targetLanguage.collectAsState()
+            val streakDays by viewModel.streakDays.collectAsState()
+            val dueReviewWords by viewModel.dueReviewWords.collectAsState()
+            val totalStars by viewModel.points.collectAsState()
             val unlockedStickers by viewModel.unlockedStickerIds.collectAsState()
             val dailyQuestsDate by viewModel.dailyQuestsDate.collectAsState()
             val claimedDailyQuests by viewModel.claimedDailyQuestIds.collectAsState()
@@ -109,35 +126,53 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(isSlowSpeech) {
                 uiPrefs.edit().putBoolean("slow_speech_mode", isSlowSpeech).apply()
             }
-            LaunchedEffect(childName, childAvatar) {
-                uiPrefs.edit()
-                    .putString("child_name", childName)
-                    .putString("child_avatar", childAvatar)
-                    .apply()
+            LaunchedEffect(childName, childAvatar, activeProfileId) {
+                if (activeProfileId == com.example.data.db.DEFAULT_PROFILE_ID) {
+                    uiPrefs.edit()
+                        .putString("child_name", childName)
+                        .putString("child_avatar", childAvatar)
+                        .apply()
+                }
             }
-            LaunchedEffect(unlockedStickers) {
-                uiPrefs.edit().putStringSet("unlocked_stickers", unlockedStickers).apply()
+            LaunchedEffect(unlockedStickers, activeProfileId) {
+                com.example.util.ProfilePrefsHelper.setUnlockedStickers(uiPrefs, activeProfileId, unlockedStickers)
             }
-            LaunchedEffect(dailyQuestsDate, claimedDailyQuests) {
-                uiPrefs.edit()
-                    .putString("daily_quests_date", dailyQuestsDate)
-                    .putStringSet("daily_quests_claimed", claimedDailyQuests)
-                    .apply()
+            LaunchedEffect(dailyQuestsDate, claimedDailyQuests, activeProfileId) {
+                com.example.util.ProfilePrefsHelper.setClaimedDailyQuests(uiPrefs, activeProfileId, dailyQuestsDate, claimedDailyQuests)
             }
-            LaunchedEffect(favoriteWordIds) {
-                uiPrefs.edit().putStringSet("favorite_word_ids", favoriteWordIds).apply()
+            LaunchedEffect(favoriteWordIds, activeProfileId) {
+                com.example.util.ProfilePrefsHelper.setFavoriteWordIds(uiPrefs, activeProfileId, favoriteWordIds)
             }
-            LaunchedEffect(savedQuestPacks) {
-                uiPrefs.edit()
-                    .putString("saved_quest_packs_json", viewModel.serializeSavedQuestPacksJson(savedQuestPacks))
-                    .apply()
+            LaunchedEffect(savedQuestPacks, activeProfileId) {
+                com.example.util.ProfilePrefsHelper.setSavedQuestPacksJson(
+                    uiPrefs,
+                    activeProfileId,
+                    viewModel.serializeSavedQuestPacksJson(savedQuestPacks)
+                )
+            }
+            // Keep Android Home Screen Widget in sync whenever profile, streak, language, or due count changes
+            LaunchedEffect(childName, childAvatar, streakDays, dueReviewWords.size, totalStars, targetLanguage) {
+                val wotd = viewModel.wordOfTheDay
+                val wotdTarget = wotd.translations[targetLanguage.code] ?: wotd.englishWord
+                com.example.widget.LumiStreakWidgetProvider.saveSnapshotAndRefresh(
+                    context = this@MainActivity,
+                    kidName = childName,
+                    kidAvatar = childAvatar,
+                    streakDays = streakDays,
+                    dueCount = dueReviewWords.size,
+                    totalStars = totalStars,
+                    langFlag = targetLanguage.flagEmoji,
+                    wordEmoji = wotd.emoji,
+                    wordTarget = wotdTarget,
+                    wordEnglish = wotd.englishWord
+                )
             }
             MyApplicationTheme(darkTheme = isDark) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    LumiApp(viewModel = viewModel)
+                    LumiApp(viewModel = viewModel, initialOpenRoute = initialOpenRoute)
                 }
             }
         }
@@ -146,7 +181,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun LumiApp(viewModel: LumiViewModel) {
+fun LumiApp(viewModel: LumiViewModel, initialOpenRoute: String? = null) {
     val context = LocalContext.current
     val engagementManager = remember { SmartEngagementManager(context) }
     val networkObserver = remember { com.example.util.NetworkObserver.getInstance(context) }
@@ -208,7 +243,11 @@ fun LumiApp(viewModel: LumiViewModel) {
                 composable("splash") {
                     SplashScreen(
                         onSplashFinished = {
-                            val nextRoute = if (engagementManager.isOnboardingCompleted) "home" else "onboarding"
+                            val nextRoute = when {
+                                !engagementManager.isOnboardingCompleted -> "onboarding"
+                                !initialOpenRoute.isNullOrBlank() -> initialOpenRoute
+                                else -> "home"
+                            }
                             navController.navigate(nextRoute) {
                                 popUpTo("splash") { inclusive = true }
                             }
@@ -692,6 +731,20 @@ fun LumiApp(viewModel: LumiViewModel) {
                     viewModel = viewModel,
                     onBack = { navController.popBackStack() },
                     onOpenParentDashboard = { navController.navigate("parent_dashboard") }
+                )
+            }
+
+            composable("smart_review") {
+                com.example.ui.screens.SmartReviewScreen(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable("game/smart_review") {
+                com.example.ui.screens.SmartReviewScreen(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() }
                 )
             }
         }

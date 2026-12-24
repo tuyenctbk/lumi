@@ -225,7 +225,7 @@ fun PhysicalBreakDialog(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.VolumeUp,
-                                    contentDescription = "Listen again",
+                                    contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_hear_again),
                                     tint = quest.color
                                 )
                             }

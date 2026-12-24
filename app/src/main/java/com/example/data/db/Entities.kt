@@ -3,15 +3,39 @@ package com.example.data.db
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+const val DEFAULT_PROFILE_ID = "default"
+
+/**
+ * KidProfileEntity
+ *
+ * Represents a local sibling learner profile on this device.
+ * Each profile owns isolated stars, language, streak, badges, sessions, and SM-2 progress.
+ */
+@Entity(tableName = "kid_profiles")
+data class KidProfileEntity(
+    @PrimaryKey val id: String = DEFAULT_PROFILE_ID,
+    val name: String = "",
+    val avatar: String = "🦊",
+    val languageCode: String = "es",
+    val totalStarsEarned: Int = 0,
+    val physicalBreaksCount: Int = 0,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
 /**
  * WordProgressEntity
  *
  * Room Database entity tracking individual vocabulary learning progress,
- * error frequencies, and SuperMemo SM-2 style Spaced Repetition (SRS) variables.
+ * error frequencies, and SuperMemo SM-2 style Spaced Repetition (SRS) variables
+ * scoped per local sibling profile.
  */
-@Entity(tableName = "word_progress")
+@Entity(
+    tableName = "word_progress",
+    primaryKeys = ["profileId", "wordId"]
+)
 data class WordProgressEntity(
-    @PrimaryKey val wordId: String,
+    val profileId: String = DEFAULT_PROFILE_ID,
+    val wordId: String,
     val languageCode: String,
     val correctCount: Int = 0,
     val errorCount: Int = 0,
@@ -33,9 +57,13 @@ data class WordProgressEntity(
         }
 }
 
-@Entity(tableName = "badges")
+@Entity(
+    tableName = "badges",
+    primaryKeys = ["profileId", "id"]
+)
 data class BadgeEntity(
-    @PrimaryKey val id: String,
+    val profileId: String = DEFAULT_PROFILE_ID,
+    val id: String,
     val title: String,
     val description: String,
     val iconEmoji: String,
@@ -46,6 +74,7 @@ data class BadgeEntity(
 @Entity(tableName = "learning_sessions")
 data class LearningSessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val profileId: String = DEFAULT_PROFILE_ID,
     val timestamp: Long = System.currentTimeMillis(),
     val gameType: String,
     val wordsPracticed: Int,
@@ -53,9 +82,13 @@ data class LearningSessionEntity(
     val durationSeconds: Int
 )
 
-@Entity(tableName = "daily_learning_stats")
+@Entity(
+    tableName = "daily_learning_stats",
+    primaryKeys = ["profileId", "dateString"]
+)
 data class DailyLearningStatsEntity(
-    @PrimaryKey val dateString: String, // Format: yyyy-MM-dd
+    val profileId: String = DEFAULT_PROFILE_ID,
+    val dateString: String, // Format: yyyy-MM-dd
     val dayLabel: String,               // Mon, Tue, etc.
     val wordsPracticed: Int = 0,
     val correctCount: Int = 0,
@@ -69,6 +102,7 @@ data class DailyLearningStatsEntity(
 @Entity(tableName = "user_preferences")
 data class UserPreferencesEntity(
     @PrimaryKey val id: Int = 1,
+    val activeProfileId: String = DEFAULT_PROFILE_ID,
     val activeLanguageCode: String = "es",
     val dailyGoalMinutes: Int = 10,
     val isSoundEnabled: Boolean = true,
@@ -116,4 +150,3 @@ data class Progress(
     val attemptsCount: Int = 1
 )
 typealias ProgressEntity = Progress
-

@@ -287,7 +287,7 @@ fun ReviewMistakesScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.VolumeUp,
-                                    contentDescription = "Listen",
+                                    contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.smart_review_listen),
                                     tint = SleekOcean,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -386,7 +386,7 @@ fun ReviewMistakesScreen(
                                     if (isSelected && isAnswerCorrect == true) {
                                         Icon(
                                             imageVector = Icons.Default.CheckCircle,
-                                            contentDescription = "Correct",
+                                            contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_correct),
                                             tint = SleekEmerald,
                                             modifier = Modifier.size(22.dp)
                                         )

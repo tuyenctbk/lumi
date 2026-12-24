@@ -36,10 +36,12 @@ class DailyReminderWorker(
         val repository = app?.repository
 
         return try {
+            val prefs = repository?.getUserPreferencesSnapshot()
+            val profileId = prefs?.activeProfileId ?: com.example.data.db.DEFAULT_PROFILE_ID
             val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-            val todayStat = repository?.getDailyStat(todayKey)
-            val allStats = repository?.getAllDailyStatsSnapshot() ?: emptyList()
-            val streakDays = repository?.calculateConsecutiveStreak(allStats) ?: 1
+            val todayStat = repository?.getDailyStat(todayKey, profileId)
+            val allStats = repository?.getAllDailyStatsSnapshot(profileId) ?: emptyList()
+            val streakDays = repository?.calculateConsecutiveStreak(allStats) ?: 0
 
             val practicedToday = (todayStat?.wordsPracticed ?: 0) > 0
 
@@ -61,10 +63,10 @@ class DailyReminderWorker(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,
-                "Daily Lesson Reminders",
+                context.getString(com.example.R.string.notif_channel_daily_name),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Daily reminders to keep your streak glowing with Lumi"
+                description = context.getString(com.example.R.string.notif_channel_daily_desc)
                 enableVibration(true)
             }
             notificationManager.createNotificationChannel(channel)
@@ -81,10 +83,17 @@ class DailyReminderWorker(
             PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
         )
 
+        val title = if (streakDays > 0) {
+            context.getString(com.example.R.string.notif_daily_title_streak, streakDays)
+        } else {
+            context.getString(com.example.R.string.notif_daily_title_start)
+        }
+        val body = context.getString(com.example.R.string.notif_daily_body_short)
+
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("🔥 Keep your $streakDays-Day streak glowing!")
-            .setContentText("Lumi is waiting for your 3-minute language adventure today! Tap to start.")
+            .setContentTitle(title)
+            .setContentText(body)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)

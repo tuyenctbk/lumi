@@ -283,7 +283,7 @@ fun MemoryMatchScreen(
                                 } else {
                                     Icon(
                                         imageVector = Icons.Default.QuestionMark,
-                                        contentDescription = "Card Back",
+                                        contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_card_back),
                                         tint = SleekPurple,
                                         modifier = Modifier.size(32.dp)
                                     )

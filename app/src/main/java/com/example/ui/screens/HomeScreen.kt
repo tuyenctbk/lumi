@@ -66,7 +66,7 @@ import com.example.model.MascotMood
 import androidx.annotation.StringRes
 import com.example.ui.components.FocusableCard
 import com.example.ui.components.GlobalLoadingWrapper
-import com.example.ui.components.KidProfileDialog
+import com.example.ui.components.SiblingProfileManagerDialog
 import com.example.ui.components.LumiMascot
 import com.example.ui.components.LumiMilestoneCelebrationDialog
 import com.example.ui.components.LumiQuestModal
@@ -125,6 +125,9 @@ fun HomeScreen(
     val todayWordsPracticed by viewModel.todayWordsPracticed.collectAsState()
     val childName by viewModel.childName.collectAsState()
     val childAvatar by viewModel.childAvatar.collectAsState()
+    val kidProfiles by viewModel.kidProfiles.collectAsState()
+    val activeProfileId by viewModel.activeProfileId.collectAsState()
+    val dueReviewWords by viewModel.dueReviewWords.collectAsState()
     val claimedDailyQuestIds by viewModel.claimedDailyQuestIds.collectAsState()
     val favoriteWordIds by viewModel.favoriteWordIds.collectAsState()
     val activeMilestone by viewModel.activeMilestone.collectAsState()
@@ -411,7 +414,74 @@ fun HomeScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Daily SM-2 Smart Review Deck Banner
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = horizontalPad, vertical = 4.dp)
+                ) {
+                    val hasDue = dueReviewWords.isNotEmpty()
+                    FocusableCard(
+                        onClick = { onNavigateGame("smart_review") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        backgroundColor = if (hasDue) SleekEmerald.copy(alpha = 0.14f) else colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        unfocusedBorderColor = if (hasDue) SleekEmerald.copy(alpha = 0.7f) else colorScheme.outline.copy(alpha = 0.6f),
+                        focusedBorderColor = SleekOcean,
+                        testTag = "smart_review_home_banner"
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("🧠", fontSize = 24.sp)
+                                Column {
+                                    Text(
+                                        text = if (hasDue) {
+                                            stringResource(R.string.home_smart_review_due, dueReviewWords.size)
+                                        } else {
+                                            stringResource(R.string.home_smart_review_fresh)
+                                        },
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = 14.sp,
+                                        color = colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.home_smart_review_desc),
+                                        fontSize = 12.sp,
+                                        color = SleekEmerald,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = SleekEmerald
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.home_smart_review_cta),
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
 
                 // Review Mistakes Quick Banner (Dark-Mode Safe)
                 if (missedWords.isNotEmpty()) {
@@ -660,14 +730,26 @@ fun HomeScreen(
             }
 
             if (showKidProfileDialog) {
-                KidProfileDialog(
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val uiPrefs = remember { context.getSharedPreferences("lumi_ui_prefs", android.content.Context.MODE_PRIVATE) }
+                SiblingProfileManagerDialog(
+                    profiles = kidProfiles,
+                    activeProfileId = activeProfileId,
                     currentName = childName,
                     currentAvatar = childAvatar,
-                    onDismiss = { showKidProfileDialog = false },
-                    onSave = { newName, newAvatar ->
+                    onSwitchProfile = { profileId -> viewModel.switchKidProfile(profileId) },
+                    onUpdateActiveProfile = { newName, newAvatar ->
                         viewModel.setChildProfile(newName, newAvatar)
-                        showKidProfileDialog = false
-                    }
+                    },
+                    onCreateProfile = { newName, newAvatar ->
+                        viewModel.createKidProfile(newName, newAvatar, targetLanguage)
+                    },
+                    onDeleteProfile = { profileId ->
+                        viewModel.deleteKidProfile(profileId) { deletedId ->
+                            com.example.util.ProfilePrefsHelper.clearProfileData(uiPrefs, deletedId)
+                        }
+                    },
+                    onDismiss = { showKidProfileDialog = false }
                 )
             }
         }

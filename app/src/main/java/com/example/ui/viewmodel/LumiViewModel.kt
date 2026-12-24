@@ -12,7 +12,9 @@ import com.example.data.api.PixabayRepository
 import com.example.data.api.EnrichedWordDetails
 import com.example.data.api.SentencePair
 import com.example.data.db.BadgeEntity
+import com.example.data.db.DEFAULT_PROFILE_ID
 import com.example.data.db.DailyLearningStatsEntity
+import com.example.data.db.KidProfileEntity
 import com.example.data.db.LearningSessionEntity
 import com.example.data.db.WordProgressEntity
 import com.example.data.db.UserPreferencesEntity
@@ -114,9 +116,171 @@ class LumiViewModel(
         speechHelper.setSlowSpeechMode(enabled)
     }
 
+    // Multi-kid Local Sibling Profiles
+    private val _activeProfileId = MutableStateFlow(DEFAULT_PROFILE_ID)
+    val activeProfileId: StateFlow<String> = _activeProfileId.asStateFlow()
+
+    val kidProfiles: StateFlow<List<KidProfileEntity>> = repository.getAllProfiles()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // Optional hook invoked by MainActivity when active profile switches so scoped SharedPreferences reload immediately
+    var onProfileSwitchedHook: ((String) -> Unit)? = null
+
     fun setChildProfile(name: String, avatar: String) {
-        _childName.value = name.trim().take(24)
-        _childAvatar.value = avatar.ifBlank { "🦊" }
+        val cleanName = name.trim().take(24)
+        val cleanAvatar = avatar.ifBlank { "🦊" }
+        _childName.value = cleanName
+        _childAvatar.value = cleanAvatar
+        viewModelScope.launch {
+            val pid = _activeProfileId.value
+            val existing = repository.getProfileById(pid) ?: KidProfileEntity(
+                id = pid,
+                name = cleanName,
+                avatar = cleanAvatar,
+                languageCode = _targetLanguage.value.code,
+                totalStarsEarned = _points.value,
+                physicalBreaksCount = _physicalBreaksCompleted.value,
+                createdAt = if (pid == DEFAULT_PROFILE_ID) 0L else System.currentTimeMillis()
+            )
+            repository.saveProfile(existing.copy(name = cleanName, avatar = cleanAvatar))
+        }
+    }
+
+    fun switchKidProfile(profileId: String) {
+        if (profileId == _activeProfileId.value) return
+        viewModelScope.launch {
+            val target = repository.getProfileById(profileId) ?: return@launch
+            _activeProfileId.value = target.id
+            _childName.value = target.name
+            _childAvatar.value = target.avatar.ifBlank { "🦊" }
+            _points.value = target.totalStarsEarned
+            _physicalBreaksCompleted.value = target.physicalBreaksCount
+            val lang = TargetLanguage.fromCode(target.languageCode)
+            _targetLanguage.value = lang
+            currentQuizStreak = 0
+
+            val pref = repository.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
+            repository.saveUserPreferences(
+                pref.copy(
+                    activeProfileId = target.id,
+                    activeLanguageCode = lang.code,
+                    totalStarsEarned = target.totalStarsEarned,
+                    physicalBreaksCount = target.physicalBreaksCount
+                )
+            )
+            onProfileSwitchedHook?.invoke(target.id)
+            SoundFxHelper.playPop()
+            val greetingName = target.name.ifBlank { "friend" }
+            speakLumi("Hi $greetingName! Let's learn together!", MascotMood.HAPPY)
+        }
+    }
+
+    fun createKidProfile(name: String, avatar: String, language: TargetLanguage = _targetLanguage.value) {
+        val cleanName = name.trim().take(24)
+        val cleanAvatar = avatar.ifBlank { "🦊" }
+        viewModelScope.launch {
+            val currentProfiles = repository.getAllProfilesSnapshot()
+            if (currentProfiles.size >= 6) return@launch
+            val newId = "p_${System.currentTimeMillis().toString(36)}"
+            val newProfile = KidProfileEntity(
+                id = newId,
+                name = cleanName,
+                avatar = cleanAvatar,
+                languageCode = language.code,
+                totalStarsEarned = 0,
+                physicalBreaksCount = 0,
+                createdAt = System.currentTimeMillis()
+            )
+            repository.saveProfile(newProfile)
+            _activeProfileId.value = newId
+            _childName.value = cleanName
+            _childAvatar.value = cleanAvatar
+            _points.value = 0
+            _physicalBreaksCompleted.value = 0
+            _targetLanguage.value = language
+            currentQuizStreak = 0
+
+            val pref = repository.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
+            repository.saveUserPreferences(
+                pref.copy(
+                    activeProfileId = newId,
+                    activeLanguageCode = language.code,
+                    totalStarsEarned = 0,
+                    physicalBreaksCount = 0
+                )
+            )
+            onProfileSwitchedHook?.invoke(newId)
+            SoundFxHelper.playCelebrationFanfare()
+            val greetingName = cleanName.ifBlank { "explorer" }
+            speakLumi("Welcome $greetingName! Let's start learning!", MascotMood.SUPERSTAR)
+        }
+    }
+
+    fun deleteKidProfile(profileId: String, onDeletedPrefs: (String) -> Unit = {}) {
+        if (profileId == DEFAULT_PROFILE_ID) return
+        viewModelScope.launch {
+            val profiles = repository.getAllProfilesSnapshot()
+            if (profiles.size <= 1) return@launch
+            val wasActive = _activeProfileId.value == profileId
+            repository.deleteProfileCascade(profileId)
+            onDeletedPrefs(profileId)
+            if (wasActive) {
+                val fallback = repository.getAllProfilesSnapshot().firstOrNull() ?: return@launch
+                _activeProfileId.value = fallback.id
+                _childName.value = fallback.name
+                _childAvatar.value = fallback.avatar.ifBlank { "🦊" }
+                _points.value = fallback.totalStarsEarned
+                _physicalBreaksCompleted.value = fallback.physicalBreaksCount
+                val lang = TargetLanguage.fromCode(fallback.languageCode)
+                _targetLanguage.value = lang
+                val pref = repository.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
+                repository.saveUserPreferences(
+                    pref.copy(
+                        activeProfileId = fallback.id,
+                        activeLanguageCode = lang.code,
+                        totalStarsEarned = fallback.totalStarsEarned,
+                        physicalBreaksCount = fallback.physicalBreaksCount
+                    )
+                )
+                onProfileSwitchedHook?.invoke(fallback.id)
+            }
+            SoundFxHelper.playPop()
+        }
+    }
+
+    private suspend fun persistActiveProfileStats(
+        stars: Int = _points.value,
+        languageCode: String = _targetLanguage.value.code,
+        breaks: Int = _physicalBreaksCompleted.value
+    ) {
+        val pid = _activeProfileId.value
+        val existingProfile = repository.getProfileById(pid) ?: KidProfileEntity(
+            id = pid,
+            name = _childName.value,
+            avatar = _childAvatar.value,
+            languageCode = languageCode,
+            totalStarsEarned = stars,
+            physicalBreaksCount = breaks,
+            createdAt = if (pid == DEFAULT_PROFILE_ID) 0L else System.currentTimeMillis()
+        )
+        repository.saveProfile(
+            existingProfile.copy(
+                name = _childName.value,
+                avatar = _childAvatar.value,
+                languageCode = languageCode,
+                totalStarsEarned = stars,
+                physicalBreaksCount = breaks
+            )
+        )
+        val pref = repository.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
+        repository.saveUserPreferences(
+            pref.copy(
+                activeProfileId = pid,
+                activeLanguageCode = languageCode,
+                totalStarsEarned = stars,
+                physicalBreaksCount = breaks
+            )
+        )
     }
 
     fun loadClaimedDailyQuests(savedDate: String?, claimedIds: Set<String>) {
@@ -145,8 +309,7 @@ class LumiViewModel(
         _mascotSpeechBubble.value = "🌟"
         speakLumi("Woohoo! Daily quest complete! You earned $bonusStars bonus stars!", MascotMood.SUPERSTAR)
         viewModelScope.launch {
-            val pref = repository.getUserPreferencesSnapshot() ?: userPreferences.value
-            repository.saveUserPreferences(pref.copy(totalStarsEarned = _points.value))
+            persistActiveProfileStats(stars = _points.value)
         }
         return true
     }
@@ -287,8 +450,7 @@ class LumiViewModel(
         _mascotSpeechBubble.value = "🎁"
         speakLumi("Yay! You unlocked the $stickerName sticker!", MascotMood.SUPERSTAR)
         viewModelScope.launch {
-            val pref = repository.getUserPreferencesSnapshot() ?: userPreferences.value
-            repository.saveUserPreferences(pref.copy(totalStarsEarned = _points.value))
+            persistActiveProfileStats(stars = _points.value)
         }
         return true
     }
@@ -379,20 +541,29 @@ class LumiViewModel(
         .map { it ?: UserPreferencesEntity() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UserPreferencesEntity())
 
-    val dailyStats: StateFlow<List<DailyLearningStatsEntity>> = repository.getRecent7DaysStats()
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val dailyStats: StateFlow<List<DailyLearningStatsEntity>> = _activeProfileId
+        .flatMapLatest { pid -> repository.getRecent7DaysStats(pid) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val isSpeaking: StateFlow<Boolean> = speechHelper.isSpeaking
 
-    val badges: StateFlow<List<BadgeEntity>> = repository.getAllBadges()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    val recentSessions: StateFlow<List<LearningSessionEntity>> = repository.getRecentSessions()
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val badges: StateFlow<List<BadgeEntity>> = _activeProfileId
+        .flatMapLatest { pid -> repository.getAllBadges(pid) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    val wordProgressList: StateFlow<List<WordProgressEntity>> = _targetLanguage
-        .flatMapLatest { lang -> repository.getWordProgressStream(lang.code) }
+    val recentSessions: StateFlow<List<LearningSessionEntity>> = _activeProfileId
+        .flatMapLatest { pid -> repository.getRecentSessions(pid) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val wordProgressList: StateFlow<List<WordProgressEntity>> = combine(
+        _activeProfileId,
+        _targetLanguage
+    ) { pid, lang -> pid to lang.code }
+        .flatMapLatest { (pid, code) -> repository.getWordProgressStream(code, pid) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val proficiencyScore: StateFlow<Int> = combine(
@@ -440,6 +611,87 @@ class LumiViewModel(
         val masteredIds = progressList.filter { it.isMastered }.map { it.wordId }.toSet()
         repository.allVocabulary.filter { it.id in masteredIds }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // SM-2 Daily Smart Review Queue (due words first, then missed words, ordered by urgency)
+    val dueReviewWords: StateFlow<List<VocabularyItem>> = combine(
+        wordProgressList,
+        _targetLanguage
+    ) { progressList, _ ->
+        val now = System.currentTimeMillis()
+        val progressMap = progressList.associateBy { it.wordId }
+        val due = repository.allVocabulary
+            .filter { item ->
+                val p = progressMap[item.id]
+                p != null && (p.nextReviewAt <= now || (p.errorCount > 0 && !p.isMastered))
+            }
+            .sortedWith(
+                compareBy<VocabularyItem>(
+                    { item -> progressMap[item.id]?.nextReviewAt ?: Long.MAX_VALUE },
+                    { item -> -(progressMap[item.id]?.errorCount ?: 0) }
+                )
+            )
+        due
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val wordOfTheDay: VocabularyItem
+        get() = repository.getWordOfTheDay(todayDateString())
+
+    fun previewSm2Intervals(wordId: String): VocabularyRepository.Sm2IntervalPreview {
+        val existing = wordProgressList.value.find { it.wordId == wordId }
+        return repository.previewSm2Intervals(existing)
+    }
+
+    fun getSmartReviewSessionDeck(maxCards: Int = 10): List<VocabularyItem> {
+        val due = dueReviewWords.value.take(maxCards)
+        if (due.size >= 5) return due
+        val trackedIds = wordProgressList.value.map { it.wordId }.toSet()
+        val fresh = repository.allVocabulary.filter { it.id !in trackedIds && it !in due }
+            .take((maxCards - due.size).coerceAtLeast(0))
+        return due + fresh
+    }
+
+    fun recordSm2Review(wordId: String, quality: VocabularyRepository.Sm2Quality) {
+        viewModelScope.launch {
+            val pid = _activeProfileId.value
+            val newlyUnlocked = repository.recordSm2Review(wordId, _targetLanguage.value.code, quality, pid)
+            val masteredCount = wordProgressList.value.count { it.isMastered }
+            val evalUnlocked = repository.evaluateAndUnlockAchievements(
+                masteredCount = masteredCount,
+                streakDays = streakDays.value,
+                physicalBreaks = _physicalBreaksCompleted.value,
+                totalSessions = recentSessions.value.size,
+                profileId = pid
+            )
+            val allNewBadges = newlyUnlocked + evalUnlocked
+            if (allNewBadges.isNotEmpty() && _unlockedBadgeEvent.value == null) {
+                _unlockedBadgeEvent.value = allNewBadges.first()
+                _points.value += 50
+            }
+            when (quality) {
+                VocabularyRepository.Sm2Quality.AGAIN -> {
+                    currentQuizStreak = 0
+                    HapticFeedbackHelper.vibrateIncorrect()
+                    SoundFxHelper.playWrongOops()
+                    setMascotMood(MascotMood.ENCOURAGING, 1800)
+                }
+                VocabularyRepository.Sm2Quality.GOOD -> {
+                    currentQuizStreak++
+                    _points.value += 8
+                    HapticFeedbackHelper.vibrateCorrect()
+                    SoundFxHelper.playCorrectChime()
+                    setMascotMood(MascotMood.HAPPY, 1800)
+                }
+                VocabularyRepository.Sm2Quality.EASY -> {
+                    currentQuizStreak++
+                    _points.value += 12
+                    HapticFeedbackHelper.vibrateCorrect()
+                    SoundFxHelper.playStarBurst()
+                    setMascotMood(MascotMood.CELEBRATING, 2000)
+                }
+            }
+            persistActiveProfileStats(stars = _points.value)
+        }
+    }
 
     // Real Room-backed daily completed lessons count (never hardcoded)
     val todayLessonsCompleted: StateFlow<Int> = combine(
@@ -517,25 +769,47 @@ class LumiViewModel(
             speakLumi("Hi! I'm Lumi! Let's explore the world map together!")
         }
 
-        // Observe Room DB User Preferences for language, points, breaks, and audio settings
+        // Hydrate active sibling profile & listen to Room DB preferences
+        viewModelScope.launch {
+            val pref = repository.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
+            val profiles = repository.getAllProfilesSnapshot()
+            val resolvedProfile = profiles.find { it.id == pref.activeProfileId }
+                ?: profiles.firstOrNull()
+                ?: KidProfileEntity(
+                    id = DEFAULT_PROFILE_ID,
+                    name = _childName.value,
+                    avatar = _childAvatar.value,
+                    languageCode = pref.activeLanguageCode,
+                    totalStarsEarned = pref.totalStarsEarned,
+                    physicalBreaksCount = pref.physicalBreaksCount,
+                    createdAt = 0L
+                ).also { repository.saveProfile(it) }
+
+            _activeProfileId.value = resolvedProfile.id
+            if (resolvedProfile.name.isNotBlank()) _childName.value = resolvedProfile.name
+            if (resolvedProfile.avatar.isNotBlank()) _childAvatar.value = resolvedProfile.avatar
+            _targetLanguage.value = TargetLanguage.fromCode(resolvedProfile.languageCode)
+            _points.value = resolvedProfile.totalStarsEarned
+            _physicalBreaksCompleted.value = resolvedProfile.physicalBreaksCount
+            SoundFxHelper.setSoundEffectsEnabled(pref.isSoundEnabled)
+            onProfileSwitchedHook?.invoke(resolvedProfile.id)
+        }
+
+        // Keep sound preference reactive without clobbering active sibling state
         viewModelScope.launch {
             userPreferences.collect { pref ->
-                val lang = TargetLanguage.fromCode(pref.activeLanguageCode)
-                if (_targetLanguage.value != lang) {
-                    _targetLanguage.value = lang
-                }
-                _points.value = pref.totalStarsEarned
-                _physicalBreaksCompleted.value = pref.physicalBreaksCount
                 SoundFxHelper.setSoundEffectsEnabled(pref.isSoundEnabled)
             }
         }
 
-        // Dynamically track and update consecutive daily learning streak from Room DB
+        // Dynamically track consecutive daily learning streak for the active sibling profile
         viewModelScope.launch {
-            repository.getAllDailyStats().collect { statsList ->
-                val streak = repository.calculateConsecutiveStreak(statsList)
-                _streakDays.value = streak
-            }
+            @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+            _activeProfileId
+                .flatMapLatest { pid -> repository.getAllDailyStats(pid) }
+                .collect { statsList ->
+                    _streakDays.value = repository.calculateConsecutiveStreak(statsList)
+                }
         }
 
         // Start periodic physical break timer (checks every 2.5 minutes of active session)
@@ -577,18 +851,16 @@ class LumiViewModel(
         speechHelper.speakLumi("Fantastic moving! You earned ${quest.rewardPoints} bonus stars!")
 
         viewModelScope.launch {
-            val pref = repository.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
-            repository.saveUserPreferences(
-                pref.copy(
-                    totalStarsEarned = _points.value,
-                    physicalBreaksCount = _physicalBreaksCompleted.value
-                )
+            persistActiveProfileStats(
+                stars = _points.value,
+                breaks = _physicalBreaksCompleted.value
             )
             repository.logSession(
                 gameType = "physical_break",
                 wordsPracticed = 1,
                 accuracy = 1.0f,
-                durationSeconds = quest.durationSeconds
+                durationSeconds = quest.durationSeconds,
+                profileId = _activeProfileId.value
             )
         }
     }
@@ -603,8 +875,7 @@ class LumiViewModel(
         SoundFxHelper.playPop()
         speakLumi("We are learning ${language.displayName} now! Let's go!")
         viewModelScope.launch {
-            val current = repository.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
-            repository.saveUserPreferences(current.copy(activeLanguageCode = language.code))
+            persistActiveProfileStats(languageCode = language.code)
         }
     }
 
@@ -707,13 +978,15 @@ class LumiViewModel(
      */
     fun onAnswerGiven(wordId: String, isCorrect: Boolean) {
         viewModelScope.launch {
-            val newlyUnlocked = repository.recordAnswer(wordId, _targetLanguage.value.code, isCorrect)
+            val pid = _activeProfileId.value
+            val newlyUnlocked = repository.recordAnswer(wordId, _targetLanguage.value.code, isCorrect, pid)
             val masteredCount = wordProgressList.value.count { it.isMastered }
             val evalUnlocked = repository.evaluateAndUnlockAchievements(
                 masteredCount = masteredCount,
                 streakDays = streakDays.value,
                 physicalBreaks = _physicalBreaksCompleted.value,
-                totalSessions = recentSessions.value.size
+                totalSessions = recentSessions.value.size,
+                profileId = pid
             )
 
             val allNewBadges = newlyUnlocked + evalUnlocked
@@ -744,8 +1017,7 @@ class LumiViewModel(
                 setMascotMood(MascotMood.ENCOURAGING, 2200)
             }
 
-            val pref = repository.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
-            repository.saveUserPreferences(pref.copy(totalStarsEarned = _points.value))
+            persistActiveProfileStats(stars = _points.value)
 
             questionsAnsweredCounter++
         }
@@ -760,7 +1032,8 @@ class LumiViewModel(
         val accuracy = if (safePracticed > 0) (safeCorrect.toFloat() / safePracticed).coerceIn(0f, 1f) else 1.0f
         _completedSessionEvents.value += 1
         viewModelScope.launch {
-            repository.logSession(gameType, safePracticed, accuracy, durationSeconds.coerceAtLeast(1))
+            val pid = _activeProfileId.value
+            repository.logSession(gameType, safePracticed, accuracy, durationSeconds.coerceAtLeast(1), pid)
             _points.value += safeCorrect * 15
             HapticFeedbackHelper.vibrateCelebration()
             val masteredCount = wordProgressList.value.count { it.isMastered }
@@ -768,7 +1041,8 @@ class LumiViewModel(
                 masteredCount = masteredCount,
                 streakDays = streakDays.value,
                 physicalBreaks = _physicalBreaksCompleted.value,
-                totalSessions = recentSessions.value.size
+                totalSessions = recentSessions.value.size,
+                profileId = pid
             )
 
             if (newlyUnlocked.isNotEmpty() && _unlockedBadgeEvent.value == null) {
@@ -776,8 +1050,7 @@ class LumiViewModel(
                 _points.value += 50
             }
 
-            val pref = repository.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
-            repository.saveUserPreferences(pref.copy(totalStarsEarned = _points.value))
+            persistActiveProfileStats(stars = _points.value)
 
             _quizFeedbackEvent.value = com.example.ui.components.QuizFeedbackType.CELEBRATION
             SoundFxHelper.playLessonCompleteFanfare()
@@ -836,26 +1109,26 @@ class LumiViewModel(
         _unlockedBadgeEvent.value = badge
         _points.value += 50
         viewModelScope.launch {
-            val pref = repository.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
-            repository.saveUserPreferences(pref.copy(totalStarsEarned = _points.value))
+            persistActiveProfileStats(stars = _points.value)
         }
     }
 
     fun recordDailyPractice(wordsPracticed: Int, accuracy: Float, durationSeconds: Int) {
         viewModelScope.launch {
-            repository.recordDailyActivity(wordsPracticed, accuracy.coerceIn(0f, 1f), durationSeconds)
+            val pid = _activeProfileId.value
+            repository.recordDailyActivity(wordsPracticed, accuracy.coerceIn(0f, 1f), durationSeconds, pid)
             val masteredCount = wordProgressList.value.count { it.isMastered }
             val newlyUnlocked = repository.evaluateAndUnlockAchievements(
                 masteredCount = masteredCount,
                 streakDays = streakDays.value,
                 physicalBreaks = _physicalBreaksCompleted.value,
-                totalSessions = recentSessions.value.size
+                totalSessions = recentSessions.value.size,
+                profileId = pid
             )
             if (newlyUnlocked.isNotEmpty() && _unlockedBadgeEvent.value == null) {
                 _unlockedBadgeEvent.value = newlyUnlocked.first()
                 _points.value += 50
-                val pref = repository.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
-                repository.saveUserPreferences(pref.copy(totalStarsEarned = _points.value))
+                persistActiveProfileStats(stars = _points.value)
             }
         }
     }
@@ -932,8 +1205,7 @@ class LumiViewModel(
         setMascotMood(MascotMood.SUPERSTAR, 5000L)
         _mascotSpeechBubble.value = "🎉"
         viewModelScope.launch {
-            val pref = repository.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
-            repository.saveUserPreferences(pref.copy(totalStarsEarned = _points.value))
+            persistActiveProfileStats(stars = _points.value)
         }
     }
 

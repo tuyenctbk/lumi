@@ -174,7 +174,7 @@ fun ColorMixerScreen(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.FormatColorFill,
-                            contentDescription = "Color Splash",
+                            contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_color_splash),
                             tint = if (paintedColor != null) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(66.dp)
                         )

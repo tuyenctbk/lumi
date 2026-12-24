@@ -182,7 +182,7 @@ private fun ErrorView(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Warning,
-                            contentDescription = "Error",
+                            contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_error),
                             tint = SleekCoral,
                             modifier = Modifier.size(32.dp)
                         )
@@ -218,7 +218,7 @@ private fun ErrorView(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
-                                contentDescription = "Retry",
+                                contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_retry),
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))

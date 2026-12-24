@@ -16,22 +16,22 @@
 
     <!-- Onboarding Page 1 -->
     <string name="onboarding_title_welcome">Welcome to Lumi! ✨</string>
-    <string name="onboarding_desc_welcome">Your child\'s animated multilingual playmate. We learn languages, words, and play physical interactive games!</string>
+    <string name="onboarding_desc_welcome">Learn words with fun games and movement breaks.</string>
 
     <!-- Onboarding Page 2 -->
     <string name="onboarding_title_games">Play &amp; Learn Together 🎨</string>
-    <string name="onboarding_desc_games">Solve quizzes, mix magical colors, match shadows, and find hidden objects with animated feedback.</string>
+    <string name="onboarding_desc_games">Quizzes, colors, shadows, and word games.</string>
 
     <!-- Onboarding Page 3 -->
     <string name="onboarding_title_permissions">Permission Request 🎤</string>
-    <string name="onboarding_desc_permissions">To make learning magical, Lumi needs permission to record audio (for pronunciation games) and send notifications (for fun screen breaks).</string>
+    <string name="onboarding_desc_permissions">Allow mic for speaking games and alerts for breaks.</string>
     <string name="permission_mic">Microphone Permission</string>
     <string name="permission_notif">Notification Permission</string>
     <string name="permission_granted">Permissions Granted!</string>
 
     <!-- Smart Suggestions / Dialogs -->
     <string name="dialog_rate_title">Do you like Lumi? ⭐</string>
-    <string name="dialog_rate_desc">Please rate us 5 stars on Google Play Store! It helps Lumi bring more fun games to kids.</string>
+    <string name="dialog_rate_desc">Enjoying Lumi? Rate us on Google Play!</string>
 
     <!-- Share Suggestion -->
     <string name="dialog_share_title">Share the Fun! 🎁</string>
@@ -39,7 +39,7 @@
 
     <!-- Update Suggestion -->
     <string name="dialog_update_title">New Update Available! 🚀</string>
-    <string name="dialog_update_desc">Lumi has new fun words, stickers, games, and bug fixes. Get the latest version now!</string>
+    <string name="dialog_update_desc">A new Lumi update is ready!</string>
 
     <!-- Quiz Screen -->
     <string name="quiz_select_difficulty">Select Difficulty</string>
@@ -256,13 +256,13 @@
     <string name="settings_reminders_on">⏰ Scheduled daily at 6:00 PM</string>
     <string name="settings_reminders_off">🔕 Daily reminders paused</string>
     <string name="settings_reminders_test">🔔 Test</string>
-    <string name="settings_reminders_desc">Sends a gentle evening reminder if today\'s short lesson isn\'t finished yet.</string>
+    <string name="settings_reminders_desc">Gentle daily reminder if you haven\'t practiced.</string>
     <string name="settings_language_title">Active Target Language</string>
     <string name="settings_language_desc">Choose the language Lumi teaches across flashcards, games, and audio:</string>
     <string name="settings_open_parent_dashboard">Parent Analytics &amp; QR Mirror</string>
     <string name="settings_open_parent_dashboard_desc">View 7-day learning curves, SRS missed words, and mobile QR report.</string>
     <string name="parent_dashboard_locked_title">Parents &amp; Educators Only</string>
-    <string name="parent_dashboard_locked_desc">Verify with a quick math question to view learning analytics and QR progress reports.</string>
+    <string name="parent_dashboard_locked_desc">Solve a quick math question to unlock.</string>
     <string name="parent_dashboard_unlock_btn">Unlock Parent Hub 🔓</string>
     <string name="parent_dashboard_open_settings">Settings ⚙️</string>
     <string name="parent_dashboard_preview_mobile">Mobile Preview</string>
@@ -439,4 +439,70 @@
     <string name="parent_qr_privacy_title">100% Kid-Safe &amp; On-Device</string>
     <string name="parent_qr_privacy_desc">No accounts or tracking. Progress stays on this device.</string>
     <string name="parent_mirror_label">Lumi Parent Report</string>
+
+    <string name="home_smart_review_due">%1$d words ready to review</string>
+    <string name="home_smart_review_fresh">Daily Smart Review</string>
+    <string name="home_smart_review_desc">Spaced memory cards for you</string>
+    <string name="home_smart_review_cta">Review</string>
+    <string name="smart_review_title">Smart Review</string>
+    <string name="smart_review_due_subtitle">%1$d due • %2$s</string>
+    <string name="smart_review_tap_to_reveal">Tap card to reveal meaning</string>
+    <string name="smart_review_meaning_badge">Meaning</string>
+    <string name="smart_review_listen">Listen</string>
+    <string name="smart_review_slow">Slow</string>
+    <string name="smart_review_show_answer">Show Answer</string>
+    <string name="smart_review_how_was_it">How well did you remember?</string>
+    <string name="sm2_again">Again</string>
+    <string name="sm2_good">Good</string>
+    <string name="sm2_easy">Easy</string>
+    <string name="sm2_interval_soon">Soon</string>
+    <string name="sm2_interval_days">%1$dd</string>
+    <string name="smart_review_done_title">Daily Review Complete!</string>
+    <string name="smart_review_done_summary">You remembered %1$d of %2$d words.</string>
+    <string name="smart_review_all_caught_up">You are all caught up for today!</string>
+    <string name="smart_review_practice_more">More</string>
+    <string name="button_done">Done</string>
+    <string name="profiles_title">Learners</string>
+    <string name="profiles_add_sibling">Add</string>
+    <string name="profiles_back_to_edit">Back</string>
+    <string name="profiles_switch_hint">Tap a profile to switch progress and stars</string>
+    <string name="profiles_delete_desc">Remove profile</string>
+    <string name="profiles_new_profile_label">New sibling profile</string>
+    <string name="profiles_edit_active_label">Edit current profile</string>
+    <string name="profiles_create_btn">Create</string>
+    <string name="widget_title">Lumi Daily Streak</string>
+    <string name="widget_description">Shows your streak, Word of the Day, and reviews due</string>
+    <string name="widget_streak_badge">🔥 %1$dd</string>
+    <string name="widget_word_of_day">Word of the Day</string>
+    <string name="widget_due_review">%1$d to review</string>
+    <string name="widget_all_caught_up">All caught up!</string>
+    <string name="widget_review_btn">Review</string>
+
+    <string name="notif_channel_daily_name">Daily Reminders</string>
+    <string name="notif_channel_daily_desc">Daily reminders to keep your streak</string>
+    <string name="notif_channel_quest_name">Activity Quests</string>
+    <string name="notif_channel_quest_desc">Fun movement break prompts</string>
+    <string name="notif_daily_title_streak">🔥 Keep your %1$d-day streak!</string>
+    <string name="notif_daily_title_start">🌟 Ready for today\'s words?</string>
+    <string name="notif_daily_body_short">3 minutes of play with Lumi today!</string>
+    <string name="notif_daily_body_lang">3-minute %1$s practice is ready!</string>
+    <string name="notif_daily_goal">🎯 Goal: 5 words today!</string>
+    <string name="notif_quest_title">🌟 Quest: %1$s</string>
+    <string name="notif_quest_tap">Tap to show Lumi! ⭐</string>
+    <string name="streak_day_streak_title">%1$d-Day Streak</string>
+    <string name="streak_goal_reached_short">Goal reached! 🎉</string>
+    <string name="streak_days_of_goal">%1$d / %2$d days</string>
+    <string name="analytics_mastered_count">%1$d mastered</string>
+    <string name="cd_sound_effect">Sound effect</string>
+    <string name="cd_error">Error</string>
+    <string name="cd_retry">Retry</string>
+    <string name="cd_pronounce_word">Pronounce</string>
+    <string name="cd_correct">Correct</string>
+    <string name="cd_star">Star</string>
+    <string name="cd_hear_again">Hear again</string>
+    <string name="cd_offline_mode">Offline mode</string>
+    <string name="cd_parental_verification">Parent check</string>
+    <string name="cd_points">Stars</string>
+    <string name="cd_color_splash">Color splash</string>
+    <string name="cd_card_back">Card back</string>
 </resources>

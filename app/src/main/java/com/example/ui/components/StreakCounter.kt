@@ -123,13 +123,17 @@ fun StreakCounter(
 
                     Column {
                         Text(
-                            text = "$currentStreakDays Day Streak",
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.streak_day_streak_title, currentStreakDays),
                             style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = if (currentStreakDays >= targetStreakGoal) "7-Day Goal Reached! 🎉" else "$currentStreakDays of $targetStreakGoal Days Goal",
+                            text = if (currentStreakDays >= targetStreakGoal) {
+                                androidx.compose.ui.res.stringResource(com.example.R.string.streak_goal_reached_short)
+                            } else {
+                                androidx.compose.ui.res.stringResource(com.example.R.string.streak_days_of_goal, currentStreakDays, targetStreakGoal)
+                            },
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = SleekCoral

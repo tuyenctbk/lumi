@@ -9,20 +9,49 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface LumiDao {
-    @Query("SELECT * FROM word_progress WHERE languageCode = :langCode")
-    fun getAllProgress(langCode: String): Flow<List<WordProgressEntity>>
+    // Kid Profiles
+    @Query("SELECT * FROM kid_profiles ORDER BY createdAt ASC")
+    fun getAllProfiles(): Flow<List<KidProfileEntity>>
 
-    @Query("SELECT * FROM word_progress WHERE wordId = :wordId LIMIT 1")
-    suspend fun getProgressForWord(wordId: String): WordProgressEntity?
+    @Query("SELECT * FROM kid_profiles ORDER BY createdAt ASC")
+    suspend fun getAllProfilesSnapshot(): List<KidProfileEntity>
 
-    @Query("SELECT * FROM word_progress WHERE languageCode = :langCode AND nextReviewAt <= :currentTime")
-    fun getWordsDueForReview(langCode: String, currentTime: Long): Flow<List<WordProgressEntity>>
+    @Query("SELECT * FROM kid_profiles WHERE id = :profileId LIMIT 1")
+    suspend fun getProfileById(profileId: String): KidProfileEntity?
 
-    @Query("SELECT * FROM word_progress WHERE languageCode = :langCode AND isMastered = 1")
-    fun getMasteredWords(langCode: String): Flow<List<WordProgressEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveProfile(profile: KidProfileEntity)
 
-    @Query("SELECT * FROM word_progress WHERE languageCode = :langCode AND errorCount > 0 ORDER BY errorCount DESC")
-    fun getWordsWithErrors(langCode: String): Flow<List<WordProgressEntity>>
+    @Query("DELETE FROM kid_profiles WHERE id = :profileId")
+    suspend fun deleteProfile(profileId: String)
+
+    @Query("DELETE FROM word_progress WHERE profileId = :profileId")
+    suspend fun deleteAllProgressForProfile(profileId: String)
+
+    @Query("DELETE FROM badges WHERE profileId = :profileId")
+    suspend fun deleteAllBadgesForProfile(profileId: String)
+
+    @Query("DELETE FROM learning_sessions WHERE profileId = :profileId")
+    suspend fun deleteAllSessionsForProfile(profileId: String)
+
+    @Query("DELETE FROM daily_learning_stats WHERE profileId = :profileId")
+    suspend fun deleteAllDailyStatsForProfile(profileId: String)
+
+    // Word Progress (Profile-scoped)
+    @Query("SELECT * FROM word_progress WHERE profileId = :profileId AND languageCode = :langCode")
+    fun getAllProgress(langCode: String, profileId: String = DEFAULT_PROFILE_ID): Flow<List<WordProgressEntity>>
+
+    @Query("SELECT * FROM word_progress WHERE profileId = :profileId AND wordId = :wordId LIMIT 1")
+    suspend fun getProgressForWord(wordId: String, profileId: String = DEFAULT_PROFILE_ID): WordProgressEntity?
+
+    @Query("SELECT * FROM word_progress WHERE profileId = :profileId AND languageCode = :langCode AND nextReviewAt <= :currentTime")
+    fun getWordsDueForReview(langCode: String, currentTime: Long, profileId: String = DEFAULT_PROFILE_ID): Flow<List<WordProgressEntity>>
+
+    @Query("SELECT * FROM word_progress WHERE profileId = :profileId AND languageCode = :langCode AND isMastered = 1")
+    fun getMasteredWords(langCode: String, profileId: String = DEFAULT_PROFILE_ID): Flow<List<WordProgressEntity>>
+
+    @Query("SELECT * FROM word_progress WHERE profileId = :profileId AND languageCode = :langCode AND errorCount > 0 ORDER BY errorCount DESC")
+    fun getWordsWithErrors(langCode: String, profileId: String = DEFAULT_PROFILE_ID): Flow<List<WordProgressEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveProgress(progress: WordProgressEntity)
@@ -30,51 +59,53 @@ interface LumiDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertProgressList(list: List<WordProgressEntity>)
 
-    @Query("DELETE FROM word_progress WHERE wordId = :wordId")
-    suspend fun deleteProgress(wordId: String)
+    @Query("DELETE FROM word_progress WHERE profileId = :profileId AND wordId = :wordId")
+    suspend fun deleteProgress(wordId: String, profileId: String = DEFAULT_PROFILE_ID)
 
-    @Query("DELETE FROM word_progress WHERE languageCode = :langCode")
-    suspend fun clearProgressForLanguage(langCode: String)
+    @Query("DELETE FROM word_progress WHERE profileId = :profileId AND languageCode = :langCode")
+    suspend fun clearProgressForLanguage(langCode: String, profileId: String = DEFAULT_PROFILE_ID)
 
-    @Query("SELECT * FROM badges ORDER BY unlockedAt DESC")
-    fun getAllBadges(): Flow<List<BadgeEntity>>
+    // Badges (Profile-scoped)
+    @Query("SELECT * FROM badges WHERE profileId = :profileId ORDER BY unlockedAt DESC")
+    fun getAllBadges(profileId: String = DEFAULT_PROFILE_ID): Flow<List<BadgeEntity>>
 
-    @Query("SELECT * FROM badges")
-    suspend fun getAllBadgesSnapshot(): List<BadgeEntity>
+    @Query("SELECT * FROM badges WHERE profileId = :profileId")
+    suspend fun getAllBadgesSnapshot(profileId: String = DEFAULT_PROFILE_ID): List<BadgeEntity>
 
-    @Query("SELECT * FROM badges WHERE id = :id LIMIT 1")
-    suspend fun getBadgeById(id: String): BadgeEntity?
+    @Query("SELECT * FROM badges WHERE profileId = :profileId AND id = :id LIMIT 1")
+    suspend fun getBadgeById(id: String, profileId: String = DEFAULT_PROFILE_ID): BadgeEntity?
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun unlockBadge(badge: BadgeEntity)
 
-    @Query("SELECT COUNT(*) FROM badges")
-    fun getBadgeCount(): Flow<Int>
+    @Query("SELECT COUNT(*) FROM badges WHERE profileId = :profileId")
+    fun getBadgeCount(profileId: String = DEFAULT_PROFILE_ID): Flow<Int>
 
-    @Query("SELECT * FROM learning_sessions ORDER BY timestamp DESC LIMIT 30")
-    fun getRecentSessions(): Flow<List<LearningSessionEntity>>
+    // Learning Sessions (Profile-scoped)
+    @Query("SELECT * FROM learning_sessions WHERE profileId = :profileId ORDER BY timestamp DESC LIMIT 30")
+    fun getRecentSessions(profileId: String = DEFAULT_PROFILE_ID): Flow<List<LearningSessionEntity>>
 
     @Insert
     suspend fun logSession(session: LearningSessionEntity)
 
-    @Query("SELECT COUNT(*) FROM word_progress WHERE isMastered = 1 AND languageCode = :langCode")
-    fun getMasteredCount(langCode: String): Flow<Int>
+    @Query("SELECT COUNT(*) FROM word_progress WHERE profileId = :profileId AND isMastered = 1 AND languageCode = :langCode")
+    fun getMasteredCount(langCode: String, profileId: String = DEFAULT_PROFILE_ID): Flow<Int>
 
-    @Query("SELECT COUNT(*) FROM word_progress WHERE languageCode = :langCode")
-    fun getTotalTrackedWordsCount(langCode: String): Flow<Int>
+    @Query("SELECT COUNT(*) FROM word_progress WHERE profileId = :profileId AND languageCode = :langCode")
+    fun getTotalTrackedWordsCount(langCode: String, profileId: String = DEFAULT_PROFILE_ID): Flow<Int>
 
-    // Daily Learning Stats
-    @Query("SELECT * FROM daily_learning_stats ORDER BY dateString DESC LIMIT 7")
-    fun getRecent7DaysStats(): Flow<List<DailyLearningStatsEntity>>
+    // Daily Learning Stats (Profile-scoped)
+    @Query("SELECT * FROM daily_learning_stats WHERE profileId = :profileId ORDER BY dateString DESC LIMIT 7")
+    fun getRecent7DaysStats(profileId: String = DEFAULT_PROFILE_ID): Flow<List<DailyLearningStatsEntity>>
 
-    @Query("SELECT * FROM daily_learning_stats ORDER BY dateString DESC")
-    fun getAllDailyStats(): Flow<List<DailyLearningStatsEntity>>
+    @Query("SELECT * FROM daily_learning_stats WHERE profileId = :profileId ORDER BY dateString DESC")
+    fun getAllDailyStats(profileId: String = DEFAULT_PROFILE_ID): Flow<List<DailyLearningStatsEntity>>
 
-    @Query("SELECT * FROM daily_learning_stats ORDER BY dateString DESC")
-    suspend fun getAllDailyStatsSnapshot(): List<DailyLearningStatsEntity>
+    @Query("SELECT * FROM daily_learning_stats WHERE profileId = :profileId ORDER BY dateString DESC")
+    suspend fun getAllDailyStatsSnapshot(profileId: String = DEFAULT_PROFILE_ID): List<DailyLearningStatsEntity>
 
-    @Query("SELECT * FROM daily_learning_stats WHERE dateString = :dateString LIMIT 1")
-    suspend fun getDailyStatForDate(dateString: String): DailyLearningStatsEntity?
+    @Query("SELECT * FROM daily_learning_stats WHERE profileId = :profileId AND dateString = :dateString LIMIT 1")
+    suspend fun getDailyStatForDate(dateString: String, profileId: String = DEFAULT_PROFILE_ID): DailyLearningStatsEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveDailyStat(stat: DailyLearningStatsEntity)

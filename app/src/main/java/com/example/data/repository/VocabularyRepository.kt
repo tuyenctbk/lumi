@@ -1,7 +1,9 @@
 package com.example.data.repository
 
 import com.example.data.db.BadgeEntity
+import com.example.data.db.DEFAULT_PROFILE_ID
 import com.example.data.db.DailyLearningStatsEntity
+import com.example.data.db.KidProfileEntity
 import com.example.data.db.LearningSessionEntity
 import com.example.data.db.Lesson
 import com.example.data.db.LumiDao
@@ -1219,64 +1221,137 @@ class VocabularyRepository(
         return allVocabulary.find { it.id == id }
     }
 
-    fun getWordProgressStream(langCode: String): Flow<List<WordProgressEntity>> {
-        return dao.getAllProgress(langCode)
+    enum class Sm2Quality(val grade: Int) {
+        AGAIN(1),
+        GOOD(3),
+        EASY(5)
     }
 
-    suspend fun recordAnswer(wordId: String, langCode: String, isCorrect: Boolean): List<BadgeEntity> {
-        val existing = dao.getProgressForWord(wordId) ?: WordProgressEntity(
+    data class Sm2IntervalPreview(
+        val againDays: Int,
+        val goodDays: Int,
+        val easyDays: Int
+    )
+
+    fun previewSm2Intervals(existing: WordProgressEntity?): Sm2IntervalPreview {
+        val currentInterval = (existing?.intervalDays ?: 1).coerceAtLeast(1)
+        val currentEase = (existing?.easeFactor ?: 2.5f).coerceIn(1.3f, 3.0f)
+        val currentStreak = existing?.streak ?: 0
+
+        val goodDays = when (currentStreak) {
+            0 -> 1
+            1 -> 3
+            else -> kotlin.math.max(currentInterval + 1, kotlin.math.round(currentInterval * currentEase).toInt())
+        }.coerceAtMost(180)
+
+        val easyDays = when (currentStreak) {
+            0 -> 4
+            1 -> 7
+            else -> kotlin.math.max(goodDays + 2, kotlin.math.round(currentInterval * currentEase * 1.3f).toInt())
+        }.coerceAtMost(365)
+
+        return Sm2IntervalPreview(againDays = 0, goodDays = goodDays, easyDays = easyDays)
+    }
+
+    fun getWordOfTheDay(dateString: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())): VocabularyItem {
+        val hash = kotlin.math.abs(dateString.hashCode())
+        return allVocabulary[hash % allVocabulary.size]
+    }
+
+    fun getWordProgressStream(langCode: String, profileId: String = DEFAULT_PROFILE_ID): Flow<List<WordProgressEntity>> {
+        return dao.getAllProgress(langCode, profileId)
+    }
+
+    suspend fun recordAnswer(
+        wordId: String,
+        langCode: String,
+        isCorrect: Boolean,
+        profileId: String = DEFAULT_PROFILE_ID
+    ): List<BadgeEntity> {
+        return recordSm2Review(
+            wordId = wordId,
+            langCode = langCode,
+            quality = if (isCorrect) Sm2Quality.GOOD else Sm2Quality.AGAIN,
+            profileId = profileId
+        )
+    }
+
+    suspend fun recordSm2Review(
+        wordId: String,
+        langCode: String,
+        quality: Sm2Quality,
+        profileId: String = DEFAULT_PROFILE_ID
+    ): List<BadgeEntity> {
+        val existing = dao.getProgressForWord(wordId, profileId) ?: WordProgressEntity(
+            profileId = profileId,
             wordId = wordId,
             languageCode = langCode
         )
 
+        val isCorrect = quality != Sm2Quality.AGAIN
         val newCorrect = if (isCorrect) existing.correctCount + 1 else existing.correctCount
         val newError = if (!isCorrect) existing.errorCount + 1 else existing.errorCount
-        val isMastered = newCorrect >= 3 && (newCorrect.toFloat() / (newCorrect + newError)) >= 0.75f
+        val newStreak = if (isCorrect) existing.streak + 1 else 0
+        val accuracy = if (newCorrect + newError == 0) 1.0f else newCorrect.toFloat() / (newCorrect + newError)
+        val isMastered = newStreak >= 3 && accuracy >= 0.75f
 
-        // SRS SuperMemo interval update
-        val newInterval = if (isCorrect) {
-            when (existing.intervalDays) {
-                1 -> 3
-                3 -> 7
-                else -> (existing.intervalDays * 2.2).toInt()
-            }
-        } else {
-            1
+        val now = System.currentTimeMillis()
+        val preview = previewSm2Intervals(existing)
+        val (newIntervalDays, nextReviewAt, newEase) = when (quality) {
+            Sm2Quality.AGAIN -> Triple(
+                1,
+                now + (10L * 60L * 1000L), // Re-surface after 10 minutes
+                (existing.easeFactor - 0.2f).coerceAtLeast(1.3f)
+            )
+            Sm2Quality.GOOD -> Triple(
+                preview.goodDays.coerceAtLeast(1),
+                now + (preview.goodDays.coerceAtLeast(1) * 24L * 3600L * 1000L),
+                (existing.easeFactor + 0.04f).coerceIn(1.3f, 3.0f)
+            )
+            Sm2Quality.EASY -> Triple(
+                preview.easyDays.coerceAtLeast(3),
+                now + (preview.easyDays.coerceAtLeast(3) * 24L * 3600L * 1000L),
+                (existing.easeFactor + 0.15f).coerceIn(1.3f, 3.0f)
+            )
         }
 
         val updated = existing.copy(
+            profileId = profileId,
+            languageCode = langCode,
             correctCount = newCorrect,
             errorCount = newError,
-            lastReviewedAt = System.currentTimeMillis(),
-            nextReviewAt = System.currentTimeMillis() + (newInterval * 24L * 3600L * 1000L),
+            streak = newStreak,
+            lastReviewedAt = now,
+            nextReviewAt = nextReviewAt,
+            easeFactor = newEase,
             isMastered = isMastered,
-            intervalDays = newInterval
+            intervalDays = newIntervalDays
         )
         dao.saveProgress(updated)
 
         val newlyUnlockedBadges = mutableListOf<BadgeEntity>()
-
-        // Check for badge unlocks
         if (isMastered) {
             val badge = BadgeEntity(
+                profileId = profileId,
                 id = "master_${wordId}",
                 title = "Word Star!",
                 description = "Mastered word #${wordId}",
                 iconEmoji = "⭐"
             )
-            if (dao.getBadgeById(badge.id) == null) {
+            if (dao.getBadgeById(badge.id, profileId) == null) {
                 dao.unlockBadge(badge)
                 newlyUnlockedBadges.add(badge)
             }
         }
         if (newCorrect == 1) {
             val badge = BadgeEntity(
+                profileId = profileId,
                 id = "first_step",
                 title = "First Words Explorer",
                 description = "Answered your first question correctly!",
                 iconEmoji = "🌟"
             )
-            if (dao.getBadgeById(badge.id) == null) {
+            if (dao.getBadgeById(badge.id, profileId) == null) {
                 dao.unlockBadge(badge)
                 newlyUnlockedBadges.add(badge)
             }
@@ -1288,16 +1363,18 @@ class VocabularyRepository(
         masteredCount: Int,
         streakDays: Int,
         physicalBreaks: Int,
-        totalSessions: Int
+        totalSessions: Int,
+        profileId: String = DEFAULT_PROFILE_ID
     ): List<BadgeEntity> {
         val newlyUnlocked = mutableListOf<BadgeEntity>()
         val catalog = com.example.model.AchievementCatalog.ALL_ACHIEVEMENTS
         for (achievement in catalog) {
             val progress = achievement.progressExtractor(masteredCount, streakDays, physicalBreaks, totalSessions)
             if (progress >= achievement.targetGoal) {
-                val existing = dao.getBadgeById(achievement.id)
+                val existing = dao.getBadgeById(achievement.id, profileId)
                 if (existing == null) {
                     val badge = BadgeEntity(
+                        profileId = profileId,
                         id = achievement.id,
                         title = achievement.title,
                         description = achievement.description,
@@ -1311,32 +1388,45 @@ class VocabularyRepository(
         return newlyUnlocked
     }
 
-    suspend fun logSession(gameType: String, wordsPracticed: Int, accuracy: Float, durationSeconds: Int): DailyLearningStatsEntity {
+    suspend fun logSession(
+        gameType: String,
+        wordsPracticed: Int,
+        accuracy: Float,
+        durationSeconds: Int,
+        profileId: String = DEFAULT_PROFILE_ID
+    ): DailyLearningStatsEntity {
         dao.logSession(
             LearningSessionEntity(
+                profileId = profileId,
                 gameType = gameType,
                 wordsPracticed = wordsPracticed,
                 accuracy = accuracy,
                 durationSeconds = durationSeconds
             )
         )
-        return recordDailyActivity(wordsPracticed, accuracy, durationSeconds)
+        return recordDailyActivity(wordsPracticed, accuracy, durationSeconds, profileId)
     }
 
-    suspend fun recordDailyActivity(wordsPracticed: Int, accuracy: Float, durationSeconds: Int): DailyLearningStatsEntity {
+    suspend fun recordDailyActivity(
+        wordsPracticed: Int,
+        accuracy: Float,
+        durationSeconds: Int,
+        profileId: String = DEFAULT_PROFILE_ID
+    ): DailyLearningStatsEntity {
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
         val dayLabelFormat = SimpleDateFormat("EEE", Locale.getDefault())
         val now = Date()
         val dateString = dateFormat.format(now)
         val dayLabel = dayLabelFormat.format(now)
 
-        val existing = dao.getDailyStatForDate(dateString)
+        val existing = dao.getDailyStatForDate(dateString, profileId)
         val newWords = (existing?.wordsPracticed ?: 0) + wordsPracticed
         val newMinutes = (existing?.minutesPracticed ?: 0) + (durationSeconds / 60).coerceAtLeast(1)
         val newSessions = (existing?.sessionsCompleted ?: 0) + 1
         val isGoalMet = newWords >= 10 || (existing?.isGoalMet == true)
 
         val updated = DailyLearningStatsEntity(
+            profileId = profileId,
             dateString = dateString,
             dayLabel = dayLabel,
             wordsPracticed = newWords,
@@ -1356,7 +1446,6 @@ class VocabularyRepository(
         vocabularyDao?.let { vDao ->
             val total = vDao.getTotalCountDirect("es")
             if (total == 0) {
-                // Seed all default vocabulary items for all languages
                 val entities = mutableListOf<VocabularyItemEntity>()
                 for (item in allVocabulary) {
                     for ((lang, trans) in item.translations) {
@@ -1437,28 +1526,54 @@ class VocabularyRepository(
         }
 
         // Ensure default user preference is initialized
-        if (dao.getUserPreferencesSnapshot() == null) {
-            dao.saveUserPreferences(
-                UserPreferencesEntity(
-                    id = 1,
-                    activeLanguageCode = "es",
-                    dailyGoalMinutes = 10,
-                    isSoundEnabled = true,
-                    isNotificationsEnabled = true,
-                    totalStarsEarned = 0,
-                    physicalBreaksCount = 0
+        val existingPref = dao.getUserPreferencesSnapshot() ?: UserPreferencesEntity(
+            id = 1,
+            activeProfileId = DEFAULT_PROFILE_ID,
+            activeLanguageCode = "es",
+            dailyGoalMinutes = 10,
+            isSoundEnabled = true,
+            isNotificationsEnabled = true,
+            totalStarsEarned = 0,
+            physicalBreaksCount = 0
+        ).also { dao.saveUserPreferences(it) }
+
+        // Ensure at least one sibling profile exists
+        if (dao.getAllProfilesSnapshot().isEmpty()) {
+            dao.saveProfile(
+                KidProfileEntity(
+                    id = DEFAULT_PROFILE_ID,
+                    name = "",
+                    avatar = "🦊",
+                    languageCode = existingPref.activeLanguageCode,
+                    totalStarsEarned = existingPref.totalStarsEarned,
+                    physicalBreaksCount = existingPref.physicalBreaksCount,
+                    createdAt = 0L
                 )
             )
         }
     }
 
-    fun getAllBadges(): Flow<List<BadgeEntity>> = dao.getAllBadges()
-    fun getRecentSessions(): Flow<List<LearningSessionEntity>> = dao.getRecentSessions()
-    fun getMasteredCount(langCode: String): Flow<Int> = dao.getMasteredCount(langCode)
-    fun getRecent7DaysStats(): Flow<List<DailyLearningStatsEntity>> = dao.getRecent7DaysStats()
-    fun getAllDailyStats(): Flow<List<DailyLearningStatsEntity>> = dao.getAllDailyStats()
-    suspend fun getDailyStat(dateString: String): DailyLearningStatsEntity? = dao.getDailyStatForDate(dateString)
-    suspend fun getAllDailyStatsSnapshot(): List<DailyLearningStatsEntity> = dao.getAllDailyStatsSnapshot()
+    // Sibling Profiles API
+    fun getAllProfiles(): Flow<List<KidProfileEntity>> = dao.getAllProfiles()
+    suspend fun getAllProfilesSnapshot(): List<KidProfileEntity> = dao.getAllProfilesSnapshot()
+    suspend fun getProfileById(profileId: String): KidProfileEntity? = dao.getProfileById(profileId)
+    suspend fun saveProfile(profile: KidProfileEntity) = dao.saveProfile(profile)
+    suspend fun deleteProfileCascade(profileId: String) {
+        if (profileId == DEFAULT_PROFILE_ID) return
+        dao.deleteAllProgressForProfile(profileId)
+        dao.deleteAllBadgesForProfile(profileId)
+        dao.deleteAllSessionsForProfile(profileId)
+        dao.deleteAllDailyStatsForProfile(profileId)
+        dao.deleteProfile(profileId)
+    }
+
+    fun getAllBadges(profileId: String = DEFAULT_PROFILE_ID): Flow<List<BadgeEntity>> = dao.getAllBadges(profileId)
+    fun getRecentSessions(profileId: String = DEFAULT_PROFILE_ID): Flow<List<LearningSessionEntity>> = dao.getRecentSessions(profileId)
+    fun getMasteredCount(langCode: String, profileId: String = DEFAULT_PROFILE_ID): Flow<Int> = dao.getMasteredCount(langCode, profileId)
+    fun getRecent7DaysStats(profileId: String = DEFAULT_PROFILE_ID): Flow<List<DailyLearningStatsEntity>> = dao.getRecent7DaysStats(profileId)
+    fun getAllDailyStats(profileId: String = DEFAULT_PROFILE_ID): Flow<List<DailyLearningStatsEntity>> = dao.getAllDailyStats(profileId)
+    suspend fun getDailyStat(dateString: String, profileId: String = DEFAULT_PROFILE_ID): DailyLearningStatsEntity? = dao.getDailyStatForDate(dateString, profileId)
+    suspend fun getAllDailyStatsSnapshot(profileId: String = DEFAULT_PROFILE_ID): List<DailyLearningStatsEntity> = dao.getAllDailyStatsSnapshot(profileId)
     fun getStoredVocabularyFlow(langCode: String): Flow<List<VocabularyItemEntity>>? =
         vocabularyDao?.getAllVocabulary(langCode)
 

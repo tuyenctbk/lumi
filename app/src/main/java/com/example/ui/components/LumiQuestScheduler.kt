@@ -236,7 +236,7 @@ fun LumiQuestModal(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.VolumeUp,
-                                contentDescription = "Hear Again",
+                                contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_hear_again),
                                 tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(18.dp)
                             )

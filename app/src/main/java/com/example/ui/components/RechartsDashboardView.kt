@@ -487,7 +487,7 @@ fun RechartsAreaGrowthChart(
                 ) {
                     Text(text = "📅 ${item.dayName}:", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        text = "${item.cumulativeWords} Mastered",
+                        text = androidx.compose.ui.res.stringResource(com.example.R.string.analytics_mastered_count, item.cumulativeWords),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = SleekEmerald

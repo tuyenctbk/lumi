@@ -356,7 +356,7 @@ fun StarCatcherGameScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.VolumeUp,
-                                        contentDescription = "Speak word",
+                                        contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_pronounce_word),
                                         tint = SleekOcean,
                                         modifier = Modifier.size(22.dp)
                                     )

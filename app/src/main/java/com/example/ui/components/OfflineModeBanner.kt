@@ -61,7 +61,7 @@ fun OfflineModeBanner(
             ) {
                 Icon(
                     imageVector = Icons.Default.WifiOff,
-                    contentDescription = "Offline Mode",
+                    contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_offline_mode),
                     tint = SleekGold,
                     modifier = Modifier
                         .size(16.dp)

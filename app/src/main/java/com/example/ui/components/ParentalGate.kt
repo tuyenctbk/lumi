@@ -111,7 +111,7 @@ fun ParentalGate(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Shield,
-                            contentDescription = "Parental Verification",
+                            contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_parental_verification),
                             tint = SleekGoldDark,
                             modifier = Modifier.size(26.dp)
                         )

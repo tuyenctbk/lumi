@@ -221,7 +221,7 @@ fun WordSorterGameScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.button_back),
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -314,7 +314,7 @@ fun WordSorterGameScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                    contentDescription = "Pronounce",
+                                    contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_pronounce_word),
                                     tint = SleekOcean,
                                     modifier = Modifier.size(24.dp)
                                 )

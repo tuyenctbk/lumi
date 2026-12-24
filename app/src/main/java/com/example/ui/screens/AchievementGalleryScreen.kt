@@ -171,7 +171,7 @@ fun AchievementGalleryScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Star,
-                            contentDescription = "Points",
+                            contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_points),
                             tint = SleekGold,
                             modifier = Modifier.size(16.dp)
                         )

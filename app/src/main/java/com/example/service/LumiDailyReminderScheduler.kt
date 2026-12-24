@@ -29,30 +29,28 @@ class LumiDailyReminderReceiver : BroadcastReceiver() {
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                val prefs = repository?.getUserPreferencesSnapshot()
+                val profileId = prefs?.activeProfileId ?: com.example.data.db.DEFAULT_PROFILE_ID
+                val profile = repository?.getProfileById(profileId)
+                val langCode = profile?.languageCode ?: prefs?.activeLanguageCode ?: "es"
+                val langName = com.example.model.TargetLanguage.fromCode(langCode).displayName
                 val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-                val todayStat = repository?.getDailyStat(todayKey)
-                val allStats = repository?.getAllDailyStatsSnapshot() ?: emptyList()
-                val currentStreak = repository?.calculateConsecutiveStreak(allStats)?.coerceAtLeast(1) ?: 1
+                val todayStat = repository?.getDailyStat(todayKey, profileId)
+                val allStats = repository?.getAllDailyStatsSnapshot(profileId) ?: emptyList()
+                val currentStreak = repository?.calculateConsecutiveStreak(allStats) ?: 0
 
-                // If user hasn't practiced at least 1 lesson/word today, notify them
                 val practicedToday = (todayStat?.wordsPracticed ?: 0) > 0
                 if (!practicedToday) {
                     LumiDailyReminderScheduler.showDailyStreakReminderNotification(
                         context = context,
                         currentStreak = currentStreak,
-                        targetLanguageName = "Spanish"
+                        targetLanguageName = langName
                     )
                 }
 
-                // Reschedule for next day
                 LumiDailyReminderScheduler.scheduleDailyReminder(context)
-            } catch (e: Exception) {
-                // Fallback direct notification
-                LumiDailyReminderScheduler.showDailyStreakReminderNotification(
-                    context = context,
-                    currentStreak = 1,
-                    targetLanguageName = "Spanish"
-                )
+            } catch (_: Exception) {
+                // Skip notification on transient DB error instead of showing fabricated values
             }
         }
     }
@@ -66,7 +64,6 @@ class LumiDailyReminderReceiver : BroadcastReceiver() {
 object LumiDailyReminderScheduler {
 
     const val CHANNEL_ID = "lumi_daily_streak_channel"
-    const val CHANNEL_NAME = "Daily Language Streak Reminders"
     private const val NOTIFICATION_ID = 5050
     private const val REQUEST_CODE = 9002
 
@@ -74,10 +71,10 @@ object LumiDailyReminderScheduler {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                CHANNEL_NAME,
+                context.getString(com.example.R.string.notif_channel_daily_name),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Reminds learners to complete their daily 3-minute language adventure to maintain streaks"
+                description = context.getString(com.example.R.string.notif_channel_daily_desc)
                 enableVibration(true)
                 setShowBadge(true)
             }
@@ -152,17 +149,19 @@ object LumiDailyReminderScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
         )
 
-        val title = "🔥 Keep your $currentStreak-day streak alive!"
-        val content = "Lumi is waiting with today's 3-minute $targetLanguageName adventure! Tap to play & earn bonus stars ⭐"
+        val title = if (currentStreak > 0) {
+            context.getString(com.example.R.string.notif_daily_title_streak, currentStreak)
+        } else {
+            context.getString(com.example.R.string.notif_daily_title_start)
+        }
+        val content = context.getString(com.example.R.string.notif_daily_body_lang, targetLanguageName)
+        val goalLine = context.getString(com.example.R.string.notif_daily_goal)
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.star_big_on)
             .setContentTitle(title)
             .setContentText(content)
-            .setStyle(
-                NotificationCompat.BigTextStyle()
-                    .bigText("$content\n\n🎯 Goal: 5 words today for full streak reward!")
-            )
+            .setStyle(NotificationCompat.BigTextStyle().bigText("$content\n\n$goalLine"))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)

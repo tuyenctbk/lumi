@@ -43,7 +43,6 @@ class FreesoundRepository(
             .create(FreesoundApi::class.java)
     }
 
-    // Curated high-fidelity kid-safe sound samples for instant offline playback
     private val curatedSoundMap = mapOf(
         "cat" to "https://cdn.freesound.org/previews/491/491294_10672023-lq.mp3",
         "dog" to "https://cdn.freesound.org/previews/466/466258_5674468-lq.mp3",
@@ -51,18 +50,9 @@ class FreesoundRepository(
         "elephant" to "https://cdn.freesound.org/previews/415/415209_5121236-lq.mp3",
         "bird" to "https://cdn.freesound.org/previews/573/573381_11861866-lq.mp3",
         "frog" to "https://cdn.freesound.org/previews/399/399934_5121236-lq.mp3",
-        "rabbit" to "https://cdn.freesound.org/previews/573/573381_11861866-lq.mp3",
         "fish" to "https://cdn.freesound.org/previews/518/518887_11861866-lq.mp3",
         "car" to "https://cdn.freesound.org/previews/458/458867_9497060-lq.mp3",
-        "rocket" to "https://cdn.freesound.org/previews/438/438891_5121236-lq.mp3",
-        "sun" to "https://cdn.freesound.org/previews/536/536108_10745749-lq.mp3",
-        "moon" to "https://cdn.freesound.org/previews/518/518887_11861866-lq.mp3",
-        "apple" to "https://cdn.freesound.org/previews/416/416838_5121236-lq.mp3",
-        "banana" to "https://cdn.freesound.org/previews/416/416838_5121236-lq.mp3",
-        "milk" to "https://cdn.freesound.org/previews/518/518887_11861866-lq.mp3",
-        "run" to "https://cdn.freesound.org/previews/458/458867_9497060-lq.mp3",
-        "jump" to "https://cdn.freesound.org/previews/458/458867_9497060-lq.mp3",
-        "dance" to "https://cdn.freesound.org/previews/536/536108_10745749-lq.mp3"
+        "rocket" to "https://cdn.freesound.org/previews/438/438891_5121236-lq.mp3"
     )
 
     suspend fun getSoundForWord(wordKey: String): String? = withContext(Dispatchers.IO) {

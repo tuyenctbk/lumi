@@ -180,7 +180,7 @@ fun FocusableVocabularyCard(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Star,
-                            contentDescription = "Mastered",
+                            contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_mastered),
                             tint = Color.White,
                             modifier = Modifier.size(16.dp)
                         )
@@ -209,7 +209,7 @@ fun FocusableVocabularyCard(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.GraphicEq,
-                                contentDescription = "Real Sound Effect",
+                                contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_sound_effect),
                                 tint = SleekOcean,
                                 modifier = Modifier.size(16.dp)
                             )

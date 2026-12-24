@@ -33,10 +33,10 @@ object LumiQuestSchedulerService {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                CHANNEL_NAME,
+                context.getString(com.example.R.string.notif_channel_quest_name),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Friendly off-screen movement quest notifications from Lumi"
+                description = context.getString(com.example.R.string.notif_channel_quest_desc)
                 enableVibration(true)
             }
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -61,9 +61,12 @@ object LumiQuestSchedulerService {
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.star_big_on)
-            .setContentTitle("🌟 Lumi Quest: ${quest.title}")
+            .setContentTitle(context.getString(com.example.R.string.notif_quest_title, quest.title))
             .setContentText(quest.spokenPrompt)
-            .setStyle(NotificationCompat.BigTextStyle().bigText("${quest.spokenPrompt}\n\nTap to show Lumi! ⭐"))
+            .setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText("${quest.spokenPrompt}\n\n${context.getString(com.example.R.string.notif_quest_tap)}")
+            )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)

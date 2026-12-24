@@ -200,7 +200,7 @@ fun DailyLearningStreakCanvas(
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "$currentStreakDays-Day Streak",
+                                text = androidx.compose.ui.res.stringResource(com.example.R.string.streak_day_streak_title, currentStreakDays),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Black,
                                 color = MaterialTheme.colorScheme.onSurface

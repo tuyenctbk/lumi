@@ -218,7 +218,7 @@ fun VocabularyCard(
                     if (isMastered) {
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
-                            contentDescription = "Mastered",
+                            contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_mastered),
                             tint = SleekEmerald,
                             modifier = Modifier
                                 .size(20.dp)
@@ -252,7 +252,7 @@ fun VocabularyCard(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                contentDescription = "Pronounce Word",
+                                contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.cd_pronounce_word),
                                 tint = if (isFocused) Color.White else primaryColor,
                                 modifier = Modifier.size(18.dp)
                             )

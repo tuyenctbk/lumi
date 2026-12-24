@@ -85,6 +85,6 @@ class GiphyRepository(
             }
         }
 
-        curatedVerbGifs[cleanKey] ?: "https://media.giphy.com/media/l41lI4bYmcsPJX9Go/giphy.gif"
+        curatedVerbGifs[cleanKey]
     }
 }

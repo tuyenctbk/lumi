@@ -98,6 +98,6 @@ class PixabayRepository(
             }
         }
 
-        curatedPhotos[cleanKey] ?: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=600&auto=format&fit=crop&q=80"
+        curatedPhotos[cleanKey]
     }
 }
