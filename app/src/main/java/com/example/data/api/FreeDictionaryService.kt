@@ -162,6 +162,8 @@ class FreeDictionaryRepository(
             )
             detailsCache[cleanWord] = result
             result
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w("FreeDictionaryRepo", "Failed to fetch dictionary info for $word: ${e.message}")
             null
@@ -184,7 +186,7 @@ class FreeDictionaryRepository(
                 val translatedList = item.translations?.flatten() ?: emptyList()
                 val translation = translatedList.firstOrNull {
                     it.lang.equals(tatoebaLang, ignoreCase = true) || it.lang.equals(targetLangCode, ignoreCase = true)
-                }?.text ?: translatedList.firstOrNull()?.text ?: ""
+                }?.text ?: ""
                 val audioUrl = item.audios?.flatten()?.firstOrNull()?.url
                 if (source.isNotBlank() && translation.isNotBlank()) {
                     pairs.add(SentencePair(source, translation, audioUrl))
@@ -194,6 +196,8 @@ class FreeDictionaryRepository(
                 sentenceCache[cacheKey] = pairs
             }
             pairs
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w("FreeDictionaryRepo", "Tatoeba API search error for $word: ${e.message}")
             emptyList()

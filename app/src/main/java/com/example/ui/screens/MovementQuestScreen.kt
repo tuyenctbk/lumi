@@ -108,12 +108,13 @@ fun MovementQuestScreen(
     }
 
     var currentQuest by remember { mutableStateOf(quests.random()) }
+    var questSeed by remember { mutableIntStateOf(0) }
     var secondsLeft by remember { mutableIntStateOf(15) }
     var isTimerRunning by remember { mutableStateOf(true) }
     var isCompleted by remember { mutableStateOf(false) }
     var confettiTrigger by remember { mutableStateOf(false) }
 
-    LaunchedEffect(currentQuest) {
+    LaunchedEffect(currentQuest, questSeed) {
         secondsLeft = 15
         isTimerRunning = true
         isCompleted = false
@@ -341,7 +342,9 @@ fun MovementQuestScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         FocusableCard(
                             onClick = {
-                                currentQuest = quests.shuffled().first()
+                                val nextCandidates = quests.filter { it != currentQuest }
+                                currentQuest = nextCandidates.randomOrNull() ?: quests.random()
+                                questSeed++
                             },
                             shape = RoundedCornerShape(20.dp),
                             backgroundColor = SleekGold,

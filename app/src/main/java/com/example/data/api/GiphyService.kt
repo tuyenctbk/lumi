@@ -80,6 +80,8 @@ class GiphyRepository(
                 if (!gifUrl.isNullOrBlank()) {
                     return@withContext gifUrl
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.w("GiphyRepository", "Giphy search error for $actionWord, using fallback", e)
             }

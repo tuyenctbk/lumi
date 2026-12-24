@@ -84,11 +84,14 @@ fun SpellingBeeScreen(
     val soundManager = remember { SoundManager.getInstance(context) }
     val targetLanguage by viewModel.targetLanguage.collectAsState()
 
-    val gameWords: List<VocabularyItem> = remember(targetLanguage) {
+    val activeCategory by viewModel.activeCategory.collectAsState()
+    val sessionStartMs = remember(targetLanguage, activeCategory) { System.currentTimeMillis() }
+
+    val gameWords: List<VocabularyItem> = remember(targetLanguage, activeCategory) {
         viewModel.currentCategoryWords.shuffled().take(8)
     }
 
-    var currentWordIndex by remember { mutableIntStateOf(0) }
+    var currentWordIndex by remember(targetLanguage, activeCategory) { mutableIntStateOf(0) }
     val currentItem = gameWords.getOrNull(currentWordIndex) ?: gameWords.firstOrNull()
 
     val targetText = remember(currentItem, targetLanguage) {
@@ -104,14 +107,15 @@ fun SpellingBeeScreen(
         expectedLetters.toList().shuffled()
     }
 
-    val selectedTiles = remember { mutableStateListOf<Char>() }
-    var isCorrect by remember { mutableStateOf<Boolean?>(null) }
-    var score by remember { mutableIntStateOf(0) }
-    var confettiTrigger by remember { mutableStateOf(false) }
+    val selectedTileIndices = remember(expectedLetters, currentWordIndex, targetLanguage) { mutableStateListOf<Int>() }
+    var isCorrect by remember(expectedLetters, currentWordIndex, targetLanguage) { mutableStateOf<Boolean?>(null) }
+    var score by remember(targetLanguage, activeCategory) { mutableIntStateOf(0) }
+    var confettiTrigger by remember(expectedLetters, currentWordIndex, targetLanguage) { mutableStateOf(false) }
 
-    LaunchedEffect(currentWordIndex, currentItem) {
-        selectedTiles.clear()
+    LaunchedEffect(currentWordIndex, currentItem, targetText) {
+        selectedTileIndices.clear()
         isCorrect = null
+        confettiTrigger = false
         currentItem?.let {
             viewModel.speakLumi(targetText, MascotMood.HAPPY)
         }
@@ -257,7 +261,8 @@ fun SpellingBeeScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     expectedLetters.forEachIndexed { index, _ ->
-                        val typedChar = selectedTiles.getOrNull(index)
+                        val tileIdx = selectedTileIndices.getOrNull(index)
+                        val typedChar = tileIdx?.let { availableLetters.getOrNull(it) }
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = if (typedChar != null) SleekOcean.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surface,
@@ -293,22 +298,22 @@ fun SpellingBeeScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     availableLetters.forEachIndexed { index, char ->
-                        val totalOccurrences = availableLetters.count { it == char }
-                        val usedOccurrences = selectedTiles.count { it == char }
-                        val isUsed = usedOccurrences >= totalOccurrences
+                        val isUsed = index in selectedTileIndices
 
                         FocusableCard(
                             onClick = {
-                                if (!isUsed && selectedTiles.size < expectedLetters.length) {
-                                    selectedTiles.add(char)
+                                if (!isUsed && selectedTileIndices.size < expectedLetters.length) {
+                                    selectedTileIndices.add(index)
                                     soundManager.playPop()
 
-                                    val currentAttempt = selectedTiles.joinToString("")
+                                    val currentAttempt = selectedTileIndices
+                                        .mapNotNull { availableLetters.getOrNull(it) }
+                                        .joinToString("")
                                     if (currentAttempt.length == expectedLetters.length) {
                                         if (currentAttempt.equals(expectedLetters, ignoreCase = true)) {
                                             isCorrect = true
                                             score += 20
-                                            confettiTrigger = !confettiTrigger
+                                            confettiTrigger = true
                                             soundManager.playPositiveAnswerChime()
                                             viewModel.speakLumi("Awesome! You spelled $targetText correctly!", MascotMood.CELEBRATING)
                                             currentItem?.let { viewModel.onAnswerGiven(it.id, true) }
@@ -349,8 +354,8 @@ fun SpellingBeeScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(
                         onClick = {
-                            if (selectedTiles.isNotEmpty()) {
-                                selectedTiles.removeAt(selectedTiles.size - 1)
+                            if (selectedTileIndices.isNotEmpty()) {
+                                selectedTileIndices.removeAt(selectedTileIndices.size - 1)
                                 isCorrect = null
                             }
                         },
@@ -369,7 +374,7 @@ fun SpellingBeeScreen(
 
                     Button(
                         onClick = {
-                            selectedTiles.clear()
+                            selectedTileIndices.clear()
                             isCorrect = null
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -395,6 +400,9 @@ fun SpellingBeeScreen(
                             if (currentWordIndex < gameWords.size - 1) {
                                 currentWordIndex++
                             } else {
+                                val durationSec = ((System.currentTimeMillis() - sessionStartMs) / 1000L).toInt().coerceAtLeast(5)
+                                val solvedCount = (score / 20).coerceIn(0, gameWords.size)
+                                viewModel.onSessionCompleted("spelling_bee", gameWords.size, solvedCount, durationSec)
                                 onBack()
                             }
                         },

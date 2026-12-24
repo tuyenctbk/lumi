@@ -179,7 +179,7 @@
     <string name="world_map_choose_compact">WÄHLE EINE INSEL • %1$s</string>
     <string name="world_map_choose_wide">WÄHLE EINE INSEL FÜR DEINE LEKTION IN %1$s</string>
     <string name="world_map_stars_count">%1$d Sterne</string>
-    <string name="world_map_kid_safe">⭐ 100% Kindersicher</string>
+    <string name="world_map_kid_safe" formatted="false">⭐ 100% Kindersicher</string>
     <string name="world_map_start_lessons">Insel-Lektionen starten 🚀</string>
     <string name="world_map_island_mastery">%1$d / %2$d Wörter gemeistert</string>
     <string name="settings_title">Einstellungen</string>
@@ -225,8 +225,8 @@
     <string name="parent_dashboard_srs_title">Spaced-Repetition-Warteschlange (SRS)</string>
     <string name="parent_dashboard_srs_desc">Verfehlte Wörter erscheinen bevorzugt in den nächsten Spielen.</string>
     <string name="parent_dashboard_srs_due">Wörter zum Wiederholen (%1$d):</string>
-    <string name="parent_dashboard_srs_perfect">🌟 Bisher 100% Trefferquote! Weiter so!</string>
-    <string name="parent_dashboard_coppa_badge">100% COPPA &amp; DSGVO-konform • Lokal</string>
+    <string name="parent_dashboard_srs_perfect" formatted="false">🌟 Bisher 100% Trefferquote! Weiter so!</string>
+    <string name="parent_dashboard_coppa_badge" formatted="false">100% COPPA &amp; DSGVO-konform • Lokal</string>
     <string name="parent_dashboard_close_preview">Vorschau schließen</string>
     <string name="pronunciation_title">Aussprache-Labor</string>
     <string name="pronunciation_tap_mic">Tippe auf das Mikrofon und sprich!</string>
@@ -385,7 +385,7 @@
     <string name="parent_qr_scan_short">Mit der Handykamera scannen für den Offline-Bericht.</string>
     <string name="parent_qr_copy_btn">Bericht kopieren</string>
     <string name="parent_qr_copied_toast">Bericht kopiert!</string>
-    <string name="parent_qr_privacy_title">100 % kindersicher &amp; lokal</string>
+    <string name="parent_qr_privacy_title" formatted="false">100 % kindersicher &amp; lokal</string>
     <string name="parent_qr_privacy_desc">Keine Konten, kein Tracking. Alle Daten bleiben lokal.</string>
     <string name="parent_mirror_label">Lumi Elternbericht</string>
 

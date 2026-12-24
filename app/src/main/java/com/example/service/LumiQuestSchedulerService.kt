@@ -9,16 +9,38 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import com.example.LumiApplication
 import com.example.MainActivity
 import com.example.model.PhysicalBreakCatalog
 import com.example.model.PhysicalBreakQuest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class LumiQuestAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val quest = PhysicalBreakCatalog.getRandomQuest()
-        LumiQuestSchedulerService.showQuestNotification(context, quest)
-        // Schedule subsequent periodic quest
-        LumiQuestSchedulerService.scheduleNextQuest(context)
+        val pendingResult = goAsync()
+        val app = context.applicationContext as? LumiApplication
+        val repository = app?.repository
+
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                withTimeoutOrNull(8_000L) {
+                    val prefs = repository?.getUserPreferencesSnapshot()
+                    if (prefs?.isNotificationsEnabled == false) {
+                        LumiQuestSchedulerService.cancelScheduledQuests(context)
+                        return@withTimeoutOrNull
+                    }
+                    val quest = PhysicalBreakCatalog.getRandomQuest()
+                    LumiQuestSchedulerService.showQuestNotification(context, quest)
+                }
+            } catch (_: Exception) {
+                // Skip notification on transient error
+            } finally {
+                pendingResult.finish()
+            }
+        }
     }
 }
 
@@ -54,7 +76,7 @@ object LumiQuestSchedulerService {
 
         val pendingIntent = PendingIntent.getActivity(
             context,
-            0,
+            NOTIFICATION_ID,
             tapIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
         )

@@ -79,14 +79,20 @@ fun ReviewMistakesScreen(
     val missedWords by viewModel.missedWords.collectAsState()
     val targetLanguage by viewModel.targetLanguage.collectAsState()
 
-    var currentPracticeIndex by remember { mutableIntStateOf(0) }
-    var selectedAnswerIndex by remember { mutableStateOf<Int?>(null) }
-    var isAnswerCorrect by remember { mutableStateOf<Boolean?>(null) }
-    var showConfetti by remember { mutableStateOf(false) }
+    var sessionDeck by remember(targetLanguage) { mutableStateOf(missedWords) }
+    var currentPracticeIndex by remember(targetLanguage) { mutableIntStateOf(0) }
+    var selectedAnswerIndex by remember(targetLanguage) { mutableStateOf<Int?>(null) }
+    var isAnswerCorrect by remember(targetLanguage) { mutableStateOf<Boolean?>(null) }
+    var showConfetti by remember(targetLanguage) { mutableStateOf(false) }
 
-    val activeWord = if (missedWords.isNotEmpty() && currentPracticeIndex < missedWords.size) {
-        missedWords[currentPracticeIndex]
-    } else null
+    androidx.compose.runtime.LaunchedEffect(missedWords) {
+        if (sessionDeck.isEmpty() && missedWords.isNotEmpty()) {
+            sessionDeck = missedWords
+            currentPracticeIndex = 0
+        }
+    }
+
+    val activeWord = sessionDeck.getOrNull(currentPracticeIndex)
 
     val targetWordText = if (activeWord != null) {
         activeWord.translations[targetLanguage.code] ?: activeWord.englishWord
@@ -165,7 +171,7 @@ fun ReviewMistakesScreen(
 
                 Spacer(modifier = Modifier.height(18.dp))
 
-                if (missedWords.isEmpty()) {
+                if (sessionDeck.isEmpty()) {
                     // Empty State: All mistakes cleared!
                     Card(
                         shape = RoundedCornerShape(26.dp),
@@ -225,7 +231,7 @@ fun ReviewMistakesScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = stringResource(R.string.quiz_question_counter, currentPracticeIndex + 1, missedWords.size),
+                            text = stringResource(R.string.quiz_question_counter, currentPracticeIndex + 1, sessionDeck.size),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -403,9 +409,10 @@ fun ReviewMistakesScreen(
                                 selectedAnswerIndex = null
                                 isAnswerCorrect = null
                                 showConfetti = false
-                                if (currentPracticeIndex + 1 < missedWords.size) {
+                                if (currentPracticeIndex + 1 < sessionDeck.size) {
                                     currentPracticeIndex++
                                 } else {
+                                    sessionDeck = missedWords
                                     currentPracticeIndex = 0
                                 }
                             },
@@ -417,7 +424,7 @@ fun ReviewMistakesScreen(
                                 .testTag("review_next_button")
                         ) {
                             Text(
-                                text = if (currentPracticeIndex + 1 < missedWords.size) "Next Mistake Word ➔" else "Review Again 🔄",
+                                text = if (currentPracticeIndex + 1 < sessionDeck.size) "Next Mistake Word ➔" else "Review Again 🔄",
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold
                             )

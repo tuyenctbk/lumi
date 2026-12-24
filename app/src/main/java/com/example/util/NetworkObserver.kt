@@ -22,17 +22,20 @@ class NetworkObserver(context: Context) {
         context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
     val isOnline: Flow<Boolean> = callbackFlow {
+        val activeNetworks = java.util.Collections.synchronizedSet(mutableSetOf<Network>())
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
+                activeNetworks.add(network)
                 trySend(true)
             }
 
             override fun onLost(network: Network) {
-                trySend(false)
+                activeNetworks.remove(network)
+                trySend(activeNetworks.isNotEmpty() || checkCurrentConnectivity())
             }
 
             override fun onUnavailable() {
-                trySend(false)
+                trySend(activeNetworks.isNotEmpty() || checkCurrentConnectivity())
             }
         }
 

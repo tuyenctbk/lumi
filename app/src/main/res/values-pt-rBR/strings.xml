@@ -183,7 +183,7 @@
     <string name="world_map_choose_compact">ESCOLHA UMA ILHA • %1$s</string>
     <string name="world_map_choose_wide">SELECIONE UMA ILHA EM %1$s</string>
     <string name="world_map_stars_count">%1$d estrelas</string>
-    <string name="world_map_kid_safe">⭐ 100% seguro</string>
+    <string name="world_map_kid_safe" formatted="false">⭐ 100% seguro</string>
     <string name="world_map_start_lessons">Iniciar lições 🚀</string>
     <string name="world_map_island_mastery">%1$d / %2$d palavras</string>
     <string name="settings_title">Configurações</string>
@@ -229,8 +229,8 @@
     <string name="parent_dashboard_srs_title">Fila de revisão (SRS)</string>
     <string name="parent_dashboard_srs_desc">Palavras erradas voltam nos jogos até dominar.</string>
     <string name="parent_dashboard_srs_due">Para revisar (%1$d):</string>
-    <string name="parent_dashboard_srs_perfect">🌟 100% de precisão até agora!</string>
-    <string name="parent_dashboard_coppa_badge">100% COPPA &amp; GDPR-K • Local</string>
+    <string name="parent_dashboard_srs_perfect" formatted="false">🌟 100% de precisão até agora!</string>
+    <string name="parent_dashboard_coppa_badge" formatted="false">100% COPPA &amp; GDPR-K • Local</string>
     <string name="parent_dashboard_close_preview">Fechar prévia</string>
     <string name="pronunciation_title">Lab de Pronúncia</string>
     <string name="pronunciation_tap_mic">Toque no mic para falar!</string>
@@ -382,7 +382,7 @@
     <string name="parent_qr_scan_short">Escaneie com o celular para ver offline.</string>
     <string name="parent_qr_copy_btn">Copiar relatório</string>
     <string name="parent_qr_copied_toast">Relatório copiado!</string>
-    <string name="parent_qr_privacy_title">100% seguro e local</string>
+    <string name="parent_qr_privacy_title" formatted="false">100% seguro e local</string>
     <string name="parent_qr_privacy_desc">Sem contas ou rastreio. Dados só no aparelho.</string>
     <string name="parent_mirror_label">Relatório Lumi</string>
 

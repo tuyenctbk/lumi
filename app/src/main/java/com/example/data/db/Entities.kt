@@ -31,7 +31,7 @@ data class KidProfileEntity(
  */
 @Entity(
     tableName = "word_progress",
-    primaryKeys = ["profileId", "wordId"]
+    primaryKeys = ["profileId", "languageCode", "wordId"]
 )
 data class WordProgressEntity(
     val profileId: String = DEFAULT_PROFILE_ID,

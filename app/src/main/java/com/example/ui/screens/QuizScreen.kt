@@ -100,14 +100,15 @@ fun QuizScreen(
     val targetLanguage by viewModel.targetLanguage.collectAsState()
     val activeCategory by viewModel.activeCategory.collectAsState()
 
+    val currentCategory = activeCategory
     var selectedDifficulty by remember { mutableStateOf<QuizDifficulty>(QuizDifficulty.EASY) }
-    var useAllWords by remember(activeCategory) { mutableStateOf(activeCategory == null) }
+    var useAllWords by remember(currentCategory) { mutableStateOf(currentCategory == null) }
     val sessionStartMs = remember { System.currentTimeMillis() }
 
     // Generate multiple-choice questions stably (never re-shuffled when wordProgress updates mid-quiz)
-    val questions: List<QuizQuestion> = remember(activeCategory, useAllWords, targetLanguage, selectedDifficulty) {
-        val primaryItems: List<VocabularyItem> = if (!useAllWords && activeCategory != null) {
-            viewModel.getWordsForCategory(activeCategory!!)
+    val questions: List<QuizQuestion> = remember(currentCategory, useAllWords, targetLanguage, selectedDifficulty) {
+        val primaryItems: List<VocabularyItem> = if (!useAllWords && currentCategory != null) {
+            viewModel.getWordsForCategory(currentCategory)
         } else {
             viewModel.allVocabulary
         }
@@ -136,12 +137,12 @@ fun QuizScreen(
         }
     }
 
-    var currentIndex by remember(activeCategory, useAllWords) { mutableIntStateOf(0) }
+    var currentIndex by remember(currentCategory, useAllWords, targetLanguage, selectedDifficulty) { mutableIntStateOf(0) }
     val currentQuestion = questions.getOrNull(currentIndex) ?: questions.firstOrNull()
 
-    var selectedOption by remember(activeCategory, useAllWords) { mutableStateOf<String?>(null) }
-    var isAnswered by remember(activeCategory, useAllWords) { mutableStateOf(false) }
-    var score by remember(activeCategory, useAllWords) { mutableIntStateOf(0) }
+    var selectedOption by remember(currentCategory, useAllWords, targetLanguage, selectedDifficulty) { mutableStateOf<String?>(null) }
+    var isAnswered by remember(currentCategory, useAllWords, targetLanguage, selectedDifficulty) { mutableStateOf(false) }
+    var score by remember(currentCategory, useAllWords, targetLanguage, selectedDifficulty) { mutableIntStateOf(0) }
     var timeLeft by remember { mutableIntStateOf(selectedDifficulty.timeLimit) }
 
     // Timer logic
@@ -265,7 +266,7 @@ fun QuizScreen(
                         fontSize = 15.sp
                     )
 
-                    if (activeCategory != null) {
+                    if (currentCategory != null) {
                         FocusableCard(
                             onClick = { useAllWords = !useAllWords },
                             shape = RoundedCornerShape(14.dp),
@@ -276,7 +277,7 @@ fun QuizScreen(
                         ) {
                             Text(
                                 text = if (!useAllWords) {
-                                    "${activeCategory!!.emoji} ${stringResource(R.string.quiz_island_mode, activeCategory!!.title)}"
+                                    "${currentCategory.emoji} ${stringResource(R.string.quiz_island_mode, currentCategory.title)}"
                                 } else {
                                     "🌍 ${stringResource(R.string.quiz_all_words)}"
                                 },
@@ -453,7 +454,7 @@ fun QuizScreen(
                         } else {
                             val durationSec = ((System.currentTimeMillis() - sessionStartMs) / 1000L).toInt().coerceAtLeast(5)
                             val correctCount = (score / 20).coerceIn(0, questions.size)
-                            val gameKey = if (!useAllWords && activeCategory != null) "quiz_${activeCategory!!.id}" else "quiz"
+                            val gameKey = if (!useAllWords && currentCategory != null) "quiz_${currentCategory.id}" else "quiz"
                             viewModel.onSessionCompleted(gameKey, questions.size, correctCount, durationSec)
                             onFinishQuiz(score, questions.size)
                         }

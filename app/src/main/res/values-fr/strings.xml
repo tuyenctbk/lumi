@@ -179,7 +179,7 @@
     <string name="world_map_choose_compact">CHOISIS UNE ÎLE • %1$s</string>
     <string name="world_map_choose_wide">CHOISIS UNE ÎLE POUR COMMENCER EN %1$s</string>
     <string name="world_map_stars_count">%1$d Étoiles</string>
-    <string name="world_map_kid_safe">⭐ 100% Sécurisé</string>
+    <string name="world_map_kid_safe" formatted="false">⭐ 100% Sécurisé</string>
     <string name="world_map_start_lessons">Démarrer les Leçons 🚀</string>
     <string name="world_map_island_mastery">%1$d / %2$d mots maîtrisés</string>
     <string name="settings_title">Paramètres</string>
@@ -225,8 +225,8 @@
     <string name="parent_dashboard_srs_title">File de Répétition Espacée (SRS)</string>
     <string name="parent_dashboard_srs_desc">Les mots manqués reviennent en priorité dans les jeux jusqu\'à maîtrise.</string>
     <string name="parent_dashboard_srs_due">Mots à réviser (%1$d) :</string>
-    <string name="parent_dashboard_srs_perfect">🌟 100% de réussite jusqu\'ici ! Continue d\'explorer !</string>
-    <string name="parent_dashboard_coppa_badge">100% Conforme COPPA &amp; RGPD • Local</string>
+    <string name="parent_dashboard_srs_perfect" formatted="false">🌟 100% de réussite jusqu\'ici ! Continue d\'explorer !</string>
+    <string name="parent_dashboard_coppa_badge" formatted="false">100% Conforme COPPA &amp; RGPD • Local</string>
     <string name="parent_dashboard_close_preview">Fermer l\'Aperçu</string>
     <string name="pronunciation_title">Labo de Prononciation</string>
     <string name="pronunciation_tap_mic">Touche le micro pour parler !</string>
@@ -385,7 +385,7 @@
     <string name="parent_qr_scan_short">Scannez avec un téléphone pour voir les progrès hors ligne.</string>
     <string name="parent_qr_copy_btn">Copier le rapport</string>
     <string name="parent_qr_copied_toast">Rapport copié !</string>
-    <string name="parent_qr_privacy_title">100 % sûr et local</string>
+    <string name="parent_qr_privacy_title" formatted="false">100 % sûr et local</string>
     <string name="parent_qr_privacy_desc">Sans compte ni suivi. Les progrès restent sur cet appareil.</string>
     <string name="parent_mirror_label">Rapport parents Lumi</string>
 

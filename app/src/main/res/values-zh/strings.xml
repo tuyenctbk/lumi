@@ -179,7 +179,7 @@
     <string name="world_map_choose_compact">选择岛屿 • %1$s</string>
     <string name="world_map_choose_wide">选择一座岛屿开始 %1$s 课程</string>
     <string name="world_map_stars_count">%1$d 颗星</string>
-    <string name="world_map_kid_safe">⭐ 100% 儿童安全</string>
+    <string name="world_map_kid_safe" formatted="false">⭐ 100% 儿童安全</string>
     <string name="world_map_start_lessons">开始岛屿课程 🚀</string>
     <string name="world_map_island_mastery">已掌握 %1$d / %2$d 个词</string>
     <string name="settings_title">应用设置</string>
@@ -225,8 +225,8 @@
     <string name="parent_dashboard_srs_title">间隔重复（SRS）复习队列</string>
     <string name="parent_dashboard_srs_desc">孩子答错的单词会在后续游戏中优先出现，直到完全掌握。</string>
     <string name="parent_dashboard_srs_due">待复习单词（%1$d）：</string>
-    <string name="parent_dashboard_srs_perfect">🌟 目前已练词汇正确率 100%！继续探索吧！</string>
-    <string name="parent_dashboard_coppa_badge">100% 符合 COPPA &amp; GDPR-K • 本地存储</string>
+    <string name="parent_dashboard_srs_perfect" formatted="false">🌟 目前已练词汇正确率 100%！继续探索吧！</string>
+    <string name="parent_dashboard_coppa_badge" formatted="false">100% 符合 COPPA &amp; GDPR-K • 本地存储</string>
     <string name="parent_dashboard_close_preview">关闭预览</string>
     <string name="pronunciation_title">发音实验室</string>
     <string name="pronunciation_tap_mic">点击麦克风开口说！</string>
@@ -385,7 +385,7 @@
     <string name="parent_qr_scan_short">用手机相机扫码即可离线查看学习报告。</string>
     <string name="parent_qr_copy_btn">复制报告</string>
     <string name="parent_qr_copied_toast">报告已复制！</string>
-    <string name="parent_qr_privacy_title">100% 儿童安全 · 本地存储</string>
+    <string name="parent_qr_privacy_title" formatted="false">100% 儿童安全 · 本地存储</string>
     <string name="parent_qr_privacy_desc">无需账号，无追踪。所有进度安全保存在本设备。</string>
     <string name="parent_mirror_label">Lumi 家长报告</string>
 

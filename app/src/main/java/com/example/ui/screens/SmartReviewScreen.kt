@@ -68,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import kotlinx.coroutines.launch
 import com.example.audio.SoundFxHelper
 import com.example.data.repository.VocabularyRepository.Sm2Quality
 import com.example.model.VocabularyItem
@@ -102,19 +103,28 @@ fun SmartReviewScreen(
     val wordProgressList by viewModel.wordProgressList.collectAsState()
     val dueWords by viewModel.dueReviewWords.collectAsState()
 
-    val deck = remember {
-        mutableStateListOf<VocabularyItem>().apply {
-            addAll(viewModel.getSmartReviewSessionDeck(maxCards = 10))
-        }
-    }
-    var initialDeckSize by remember { mutableIntStateOf(deck.size) }
+    val deck = remember { mutableStateListOf<VocabularyItem>() }
+    var isDeckLoading by remember { mutableStateOf(true) }
+    var initialDeckSize by remember { mutableIntStateOf(0) }
     var currentIndex by remember { mutableIntStateOf(0) }
+    var attemptedCount by remember { mutableIntStateOf(0) }
     var completedCount by remember { mutableIntStateOf(0) }
     var easyOrGoodCount by remember { mutableIntStateOf(0) }
     var reQueuedCount by remember { mutableIntStateOf(0) }
-    var isSessionComplete by remember { mutableStateOf(deck.isEmpty()) }
+    var isSessionComplete by remember { mutableStateOf(false) }
     var sessionStartMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var isAdvancing by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        val loaded = viewModel.loadSmartReviewSessionDeck(maxCards = 10)
+        deck.clear()
+        deck.addAll(loaded)
+        initialDeckSize = deck.size
+        isDeckLoading = false
+        isSessionComplete = deck.isEmpty()
+        sessionStartMs = System.currentTimeMillis()
+    }
 
     DisposableEffect(Unit) {
         viewModel.setGameActive(true)
@@ -218,21 +228,35 @@ fun SmartReviewScreen(
                 trackColor = colorScheme.outline.copy(alpha = 0.35f)
             )
 
-            if (isSessionComplete || currentWord == null) {
+            if (isDeckLoading) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    androidx.compose.material3.CircularProgressIndicator(color = SleekEmerald)
+                }
+            } else if (isSessionComplete || currentWord == null) {
                 SmartReviewCompleteCard(
-                    reviewedCount = completedCount,
+                    reviewedCount = attemptedCount,
                     recalledCount = easyOrGoodCount,
                     onPracticeMore = {
-                        val nextDeck = viewModel.getSmartReviewSessionDeck(maxCards = 10)
-                        deck.clear()
-                        deck.addAll(nextDeck)
-                        initialDeckSize = deck.size
-                        currentIndex = 0
-                        completedCount = 0
-                        easyOrGoodCount = 0
-                        reQueuedCount = 0
-                        sessionStartMs = System.currentTimeMillis()
-                        isSessionComplete = deck.isEmpty()
+                        scope.launch {
+                            isDeckLoading = true
+                            val nextDeck = viewModel.loadSmartReviewSessionDeck(maxCards = 10)
+                            deck.clear()
+                            deck.addAll(nextDeck)
+                            initialDeckSize = deck.size
+                            currentIndex = 0
+                            attemptedCount = 0
+                            completedCount = 0
+                            easyOrGoodCount = 0
+                            reQueuedCount = 0
+                            sessionStartMs = System.currentTimeMillis()
+                            isDeckLoading = false
+                            isSessionComplete = deck.isEmpty()
+                        }
                     },
                     onDone = onBack
                 )
@@ -464,6 +488,7 @@ fun SmartReviewScreen(
                                     if (isAdvancing) return
                                     isAdvancing = true
                                     viewModel.recordSm2Review(currentWord.id, quality)
+                                    attemptedCount++
                                     if (quality == Sm2Quality.AGAIN) {
                                         if (reQueuedCount < 3) {
                                             deck.add(currentWord)
@@ -477,15 +502,15 @@ fun SmartReviewScreen(
                                     val nextIdx = currentIndex + 1
                                     if (nextIdx >= deck.size) {
                                         val durationSec = ((System.currentTimeMillis() - sessionStartMs) / 1000L).toInt().coerceAtLeast(1)
-                                        val totalAttempted = completedCount.coerceAtLeast(1)
+                                        val totalAttempted = attemptedCount.coerceAtLeast(1)
                                         val accuracyFloat = (easyOrGoodCount.toFloat() / totalAttempted).coerceIn(0f, 1f)
                                         viewModel.onSessionCompleted(
                                             gameType = "smart_review",
-                                            practicedCount = completedCount.coerceAtLeast(1),
+                                            practicedCount = totalAttempted,
                                             correctCount = easyOrGoodCount,
                                             durationSeconds = durationSec
                                         )
-                                        onSessionFinished(easyOrGoodCount * 15, completedCount, (accuracyFloat * 100).toInt())
+                                        onSessionFinished(easyOrGoodCount * 15, attemptedCount, (accuracyFloat * 100).toInt())
                                         isSessionComplete = true
                                     } else {
                                         currentIndex = nextIdx

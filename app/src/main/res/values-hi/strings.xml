@@ -183,7 +183,7 @@
     <string name="world_map_choose_compact">द्वीप चुनें • %1$s</string>
     <string name="world_map_choose_wide">%1$s सीखने के लिए द्वीप चुनें</string>
     <string name="world_map_stars_count">%1$d सितारे</string>
-    <string name="world_map_kid_safe">⭐ 100% सुरक्षित</string>
+    <string name="world_map_kid_safe" formatted="false">⭐ 100% सुरक्षित</string>
     <string name="world_map_start_lessons">पाठ शुरू करें 🚀</string>
     <string name="world_map_island_mastery">%1$d / %2$d शब्द सीखे</string>
     <string name="settings_title">ऐप सेटिंग्स</string>
@@ -229,8 +229,8 @@
     <string name="parent_dashboard_srs_title">पुनरावृत्ति सूची (SRS)</string>
     <string name="parent_dashboard_srs_desc">गलत हुए शब्द खेलों में फिर आते हैं।</string>
     <string name="parent_dashboard_srs_due">अभ्यास के लिए (%1$d):</string>
-    <string name="parent_dashboard_srs_perfect">🌟 अब तक 100% सटीकता!</string>
-    <string name="parent_dashboard_coppa_badge">100% COPPA और GDPR-K • लोकल</string>
+    <string name="parent_dashboard_srs_perfect" formatted="false">🌟 अब तक 100% सटीकता!</string>
+    <string name="parent_dashboard_coppa_badge" formatted="false">100% COPPA और GDPR-K • लोकल</string>
     <string name="parent_dashboard_close_preview">बंद करें</string>
     <string name="pronunciation_title">उच्चारण लैब</string>
     <string name="pronunciation_tap_mic">बोलने के लिए माइक टैप करें!</string>
@@ -382,7 +382,7 @@
     <string name="parent_qr_scan_short">ऑफ़लाइन देखने के लिए फ़ोन कैमरे से स्कैन करें।</string>
     <string name="parent_qr_copy_btn">रिपोर्ट कॉपी करें</string>
     <string name="parent_qr_copied_toast">रिपोर्ट कॉपी हुई!</string>
-    <string name="parent_qr_privacy_title">100% सुरक्षित • डिवाइस पर</string>
+    <string name="parent_qr_privacy_title" formatted="false">100% सुरक्षित • डिवाइस पर</string>
     <string name="parent_qr_privacy_desc">कोई खाता या ट्रैकिंग नहीं। डेटा इसी डिवाइस पर रहता है।</string>
     <string name="parent_mirror_label">Lumi पैरेंट रिपोर्ट</string>
 

@@ -107,7 +107,7 @@ fun FindItGameScreen(
     fun setupRound() {
         if (allWords.size < 4) return
         val prioritized = viewModel.getPrioritizedWordsForSession(count = 4)
-        val target = prioritized.random()
+        val target = prioritized.randomOrNull() ?: allWords.randomOrNull() ?: return
         val distractors = allWords.filter { it.id != target.id }.shuffled().take(3)
         targetItem = target
         candidateOptions = (distractors + target).shuffled()

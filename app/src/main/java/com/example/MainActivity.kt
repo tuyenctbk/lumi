@@ -56,6 +56,7 @@ import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.WordSorterGameScreen
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 class MainActivity : ComponentActivity() {
 
@@ -75,39 +76,57 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val uiPrefs = getSharedPreferences("lumi_ui_prefs", MODE_PRIVATE)
+        val vm = viewModel
         val reloadProfileScopedPrefs: (String) -> Unit = { profileId ->
-            viewModel.loadUnlockedStickers(
+            vm.loadUnlockedStickers(
                 com.example.util.ProfilePrefsHelper.getUnlockedStickers(uiPrefs, profileId)
             )
-            viewModel.loadClaimedDailyQuests(
+            vm.loadClaimedDailyQuests(
                 savedDate = com.example.util.ProfilePrefsHelper.getDailyQuestsDate(uiPrefs, profileId),
                 claimedIds = com.example.util.ProfilePrefsHelper.getClaimedDailyQuestIds(uiPrefs, profileId)
             )
-            viewModel.loadFavoriteWords(
+            vm.loadFavoriteWords(
                 com.example.util.ProfilePrefsHelper.getFavoriteWordIds(uiPrefs, profileId)
             )
-            viewModel.loadSavedQuestPacksJson(
+            vm.loadSavedQuestPacksJson(
                 com.example.util.ProfilePrefsHelper.getSavedQuestPacksJson(uiPrefs, profileId)
             )
+            vm.markProfilePrefsLoaded(profileId)
         }
-        viewModel.onProfileSwitchedHook = reloadProfileScopedPrefs
+        vm.onProfileSwitchedHook = reloadProfileScopedPrefs
 
-        if (!viewModel.hasLoadedUiPrefs) {
-            viewModel.setDarkMode(uiPrefs.getBoolean("dark_mode", false))
-            viewModel.setSlowSpeechMode(uiPrefs.getBoolean("slow_speech_mode", false))
-            viewModel.setChildProfile(
-                name = uiPrefs.getString("child_name", "") ?: "",
-                avatar = uiPrefs.getString("child_avatar", "🦊") ?: "🦊"
-            )
-            reloadProfileScopedPrefs(viewModel.activeProfileId.value)
-            viewModel.hasLoadedUiPrefs = true
+        if (!vm.hasLoadedUiPrefs) {
+            vm.setDarkMode(uiPrefs.getBoolean("dark_mode", false))
+            vm.setSlowSpeechMode(uiPrefs.getBoolean("slow_speech_mode", false))
+            vm.setTtsOfflineMode(uiPrefs.getBoolean("tts_offline_mode", true))
+            vm.hasLoadedUiPrefs = true
+        }
+        if (vm.isProfileHydrated.value && vm.loadedPrefsProfileId.value != vm.activeProfileId.value) {
+            reloadProfileScopedPrefs(vm.activeProfileId.value)
         }
 
-        val initialOpenRoute = intent?.getStringExtra(com.example.widget.LumiStreakWidgetProvider.EXTRA_OPEN_ROUTE)
+        val rawOpenRoute = intent?.getStringExtra(com.example.widget.LumiStreakWidgetProvider.EXTRA_OPEN_ROUTE)
+        val navigateToExtra = intent?.getStringExtra("navigate_to")
+        val initialQuestId = intent?.getStringExtra(com.example.service.LumiQuestSchedulerService.EXTRA_QUEST_ID)
+        val allowedDeepLinkRoutes = setOf(
+            com.example.widget.LumiStreakWidgetProvider.ROUTE_SMART_REVIEW,
+            "home",
+            "world_map",
+            "word_library",
+            "settings"
+        )
+        val initialOpenRoute = when {
+            rawOpenRoute in allowedDeepLinkRoutes -> rawOpenRoute
+            navigateToExtra == "daily_lesson" -> com.example.widget.LumiStreakWidgetProvider.ROUTE_SMART_REVIEW
+            else -> null
+        }
 
         setContent {
             val isDark by viewModel.isDarkMode.collectAsState()
             val isSlowSpeech by viewModel.isSlowSpeechMode.collectAsState()
+            val isTtsOffline by viewModel.ttsOfflineMode.collectAsState()
+            val isProfileHydrated by viewModel.isProfileHydrated.collectAsState()
+            val loadedPrefsProfileId by viewModel.loadedPrefsProfileId.collectAsState()
             val activeProfileId by viewModel.activeProfileId.collectAsState()
             val childName by viewModel.childName.collectAsState()
             val childAvatar by viewModel.childAvatar.collectAsState()
@@ -126,32 +145,44 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(isSlowSpeech) {
                 uiPrefs.edit().putBoolean("slow_speech_mode", isSlowSpeech).apply()
             }
-            LaunchedEffect(childName, childAvatar, activeProfileId) {
-                if (activeProfileId == com.example.data.db.DEFAULT_PROFILE_ID) {
+            LaunchedEffect(isTtsOffline) {
+                uiPrefs.edit().putBoolean("tts_offline_mode", isTtsOffline).apply()
+            }
+            LaunchedEffect(isProfileHydrated, loadedPrefsProfileId, activeProfileId, childName, childAvatar) {
+                if (isProfileHydrated && loadedPrefsProfileId == activeProfileId && activeProfileId == com.example.data.db.DEFAULT_PROFILE_ID) {
                     uiPrefs.edit()
                         .putString("child_name", childName)
                         .putString("child_avatar", childAvatar)
                         .apply()
                 }
             }
-            LaunchedEffect(unlockedStickers, activeProfileId) {
-                com.example.util.ProfilePrefsHelper.setUnlockedStickers(uiPrefs, activeProfileId, unlockedStickers)
+            LaunchedEffect(isProfileHydrated, loadedPrefsProfileId, unlockedStickers, activeProfileId) {
+                if (isProfileHydrated && loadedPrefsProfileId == activeProfileId) {
+                    com.example.util.ProfilePrefsHelper.setUnlockedStickers(uiPrefs, activeProfileId, unlockedStickers)
+                }
             }
-            LaunchedEffect(dailyQuestsDate, claimedDailyQuests, activeProfileId) {
-                com.example.util.ProfilePrefsHelper.setClaimedDailyQuests(uiPrefs, activeProfileId, dailyQuestsDate, claimedDailyQuests)
+            LaunchedEffect(isProfileHydrated, loadedPrefsProfileId, dailyQuestsDate, claimedDailyQuests, activeProfileId) {
+                if (isProfileHydrated && loadedPrefsProfileId == activeProfileId) {
+                    com.example.util.ProfilePrefsHelper.setClaimedDailyQuests(uiPrefs, activeProfileId, dailyQuestsDate, claimedDailyQuests)
+                }
             }
-            LaunchedEffect(favoriteWordIds, activeProfileId) {
-                com.example.util.ProfilePrefsHelper.setFavoriteWordIds(uiPrefs, activeProfileId, favoriteWordIds)
+            LaunchedEffect(isProfileHydrated, loadedPrefsProfileId, favoriteWordIds, activeProfileId) {
+                if (isProfileHydrated && loadedPrefsProfileId == activeProfileId) {
+                    com.example.util.ProfilePrefsHelper.setFavoriteWordIds(uiPrefs, activeProfileId, favoriteWordIds)
+                }
             }
-            LaunchedEffect(savedQuestPacks, activeProfileId) {
-                com.example.util.ProfilePrefsHelper.setSavedQuestPacksJson(
-                    uiPrefs,
-                    activeProfileId,
-                    viewModel.serializeSavedQuestPacksJson(savedQuestPacks)
-                )
+            LaunchedEffect(isProfileHydrated, loadedPrefsProfileId, savedQuestPacks, activeProfileId) {
+                if (isProfileHydrated && loadedPrefsProfileId == activeProfileId) {
+                    com.example.util.ProfilePrefsHelper.setSavedQuestPacksJson(
+                        uiPrefs,
+                        activeProfileId,
+                        viewModel.serializeSavedQuestPacksJson(savedQuestPacks)
+                    )
+                }
             }
-            // Keep Android Home Screen Widget in sync whenever profile, streak, language, or due count changes
-            LaunchedEffect(childName, childAvatar, streakDays, dueReviewWords.size, totalStars, targetLanguage) {
+            // Keep Android Home Screen Widget in sync once initial profile hydration completes
+            LaunchedEffect(isProfileHydrated, childName, childAvatar, streakDays, dueReviewWords.size, totalStars, targetLanguage) {
+                if (!isProfileHydrated) return@LaunchedEffect
                 val wotd = viewModel.wordOfTheDay
                 val wotdTarget = wotd.translations[targetLanguage.code] ?: wotd.englishWord
                 com.example.widget.LumiStreakWidgetProvider.saveSnapshotAndRefresh(
@@ -172,16 +203,29 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    LumiApp(viewModel = viewModel, initialOpenRoute = initialOpenRoute)
+                    LumiApp(
+                        viewModel = viewModel,
+                        initialOpenRoute = initialOpenRoute,
+                        initialQuestId = initialQuestId
+                    )
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        viewModel.onProfileSwitchedHook = null
+        super.onDestroy()
     }
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun LumiApp(viewModel: LumiViewModel, initialOpenRoute: String? = null) {
+fun LumiApp(
+    viewModel: LumiViewModel,
+    initialOpenRoute: String? = null,
+    initialQuestId: String? = null
+) {
     val context = LocalContext.current
     val engagementManager = remember { SmartEngagementManager(context) }
     val networkObserver = remember { com.example.util.NetworkObserver.getInstance(context) }
@@ -200,14 +244,24 @@ fun LumiApp(viewModel: LumiViewModel, initialOpenRoute: String? = null) {
 
     LaunchedEffect(Unit) {
         engagementManager.recordAppLaunch()
-        com.example.service.DailyReminderWorker.scheduleDailyReminder(context)
+        if (!initialQuestId.isNullOrBlank()) {
+            val quest = com.example.model.PhysicalBreakCatalog.allQuests.find { it.id == initialQuestId }
+            if (quest != null) {
+                viewModel.triggerPhysicalActivitySuggestion(quest)
+            }
+        }
     }
 
     LaunchedEffect(navController.currentBackStackEntryFlow) {
-        navController.currentBackStackEntryFlow.collect { backStackEntry ->
+        navController.currentBackStackEntryFlow.collectLatest { backStackEntry ->
             if (backStackEntry.destination.route == "home" && engagementManager.isOnboardingCompleted) {
                 delay(2000)
-                if (activeEngagementSuggestion == null && !isBreakVisible && unlockedBadge == null) {
+                if (
+                    navController.currentDestination?.route == "home" &&
+                    activeEngagementSuggestion == null &&
+                    !isBreakVisible &&
+                    unlockedBadge == null
+                ) {
                     val suggestion = engagementManager.calculateBestTimeSuggestion()
                     if (suggestion != null) {
                         activeEngagementSuggestion = suggestion
@@ -243,13 +297,19 @@ fun LumiApp(viewModel: LumiViewModel, initialOpenRoute: String? = null) {
                 composable("splash") {
                     SplashScreen(
                         onSplashFinished = {
-                            val nextRoute = when {
-                                !engagementManager.isOnboardingCompleted -> "onboarding"
-                                !initialOpenRoute.isNullOrBlank() -> initialOpenRoute
-                                else -> "home"
-                            }
-                            navController.navigate(nextRoute) {
-                                popUpTo("splash") { inclusive = true }
+                            if (!engagementManager.isOnboardingCompleted) {
+                                navController.navigate("onboarding") {
+                                    popUpTo("splash") { inclusive = true }
+                                }
+                            } else if (!initialOpenRoute.isNullOrBlank() && initialOpenRoute != "home" && navController.graph.findNode(initialOpenRoute) != null) {
+                                navController.navigate("home") {
+                                    popUpTo("splash") { inclusive = true }
+                                }
+                                navController.navigate(initialOpenRoute)
+                            } else {
+                                navController.navigate("home") {
+                                    popUpTo("splash") { inclusive = true }
+                                }
                             }
                         }
                     )
@@ -737,7 +797,13 @@ fun LumiApp(viewModel: LumiViewModel, initialOpenRoute: String? = null) {
             composable("smart_review") {
                 com.example.ui.screens.SmartReviewScreen(
                     viewModel = viewModel,
-                    onBack = { navController.popBackStack() }
+                    onBack = {
+                        if (!navController.popBackStack()) {
+                            navController.navigate("home") {
+                                popUpTo("smart_review") { inclusive = true }
+                            }
+                        }
+                    }
                 )
             }
 

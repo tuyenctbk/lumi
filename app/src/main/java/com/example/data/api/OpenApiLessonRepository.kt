@@ -167,9 +167,17 @@ class OpenApiLessonRepository(
     suspend fun generateCustomAiLesson(topic: String): List<VocabularyItem> = withContext(Dispatchers.IO) {
         val cleanTopic = topic.lowercase().trim()
 
-        // 1. Check curated 9-language offline packs first
+        // 1. Check curated 9-language offline packs first (avoid short-substring false matches like "eat" in "weather")
+        if (cleanTopic.isBlank()) {
+            return@withContext curatedAiPacks["dinosaurs"] ?: emptyList()
+        }
+        val topicWords = cleanTopic.split(Regex("\\s+")).filter { it.isNotBlank() }
         for ((key, items) in curatedAiPacks) {
-            if (cleanTopic.contains(key) || key.contains(cleanTopic)) {
+            val matches = cleanTopic == key ||
+                cleanTopic.contains(key) ||
+                (cleanTopic.length >= 4 && key.contains(cleanTopic)) ||
+                topicWords.any { it.length >= 4 && key.startsWith(it) }
+            if (matches) {
                 return@withContext items
             }
         }
@@ -217,6 +225,8 @@ class OpenApiLessonRepository(
                     return@withContext generatedItems
                 }
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e("OpenApiLessonRepository", "Open API generation error: ${e.message}")
         }
@@ -236,6 +246,8 @@ class OpenApiLessonRepository(
                     val searchResp = wikidataApi.searchEntity(search = word)
                     val qid = searchResp.search?.firstOrNull()?.id
                     if (!qid.isNullOrBlank()) word.lowercase() to qid else null
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (_: Exception) {
                     null
                 }
@@ -261,6 +273,8 @@ class OpenApiLessonRepository(
                     } else null
                 }.toMap()
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e("OpenApiLessonRepository", "Wikidata batch translation error: ${e.message}")
             emptyMap()

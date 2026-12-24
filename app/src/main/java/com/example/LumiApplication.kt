@@ -50,19 +50,25 @@ class LumiApplication : Application() {
         pixabayRepository = PixabayRepository()
         freeDictionaryRepository = FreeDictionaryRepository()
 
-        // Asynchronously seed initial vocabulary into Room DB
+        // Asynchronously seed initial vocabulary into Room DB and reconcile notification schedules
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
             try {
                 repository.seedInitialDataIfNeeded()
+                val prefs = repository.getUserPreferencesSnapshot()
+                val notificationsEnabled = prefs?.isNotificationsEnabled ?: true
+                com.example.service.LumiQuestSchedulerService.createNotificationChannel(this@LumiApplication)
+                // Stop any legacy repeating background 20-min quest alarms; in-app timer handles active breaks
+                com.example.service.LumiQuestSchedulerService.cancelScheduledQuests(this@LumiApplication)
+                // Consolidate onto LumiDailyReminderScheduler and cancel duplicate WorkManager reminder
+                com.example.service.DailyReminderWorker.cancelDailyReminder(this@LumiApplication)
+                com.example.service.LumiDailyReminderScheduler.createNotificationChannel(this@LumiApplication)
+                if (notificationsEnabled) {
+                    com.example.service.LumiDailyReminderScheduler.scheduleDailyReminder(this@LumiApplication, 18, 0)
+                } else {
+                    com.example.service.LumiDailyReminderScheduler.cancelDailyReminder(this@LumiApplication)
+                }
             } catch (_: Exception) {}
         }
-
-        try {
-            com.example.service.LumiQuestSchedulerService.createNotificationChannel(this)
-            com.example.service.LumiQuestSchedulerService.scheduleNextQuest(this)
-            com.example.service.LumiDailyReminderScheduler.createNotificationChannel(this)
-            com.example.service.LumiDailyReminderScheduler.scheduleDailyReminder(this, 18, 0)
-        } catch (_: Exception) {}
     }
 
     override fun onTerminate() {

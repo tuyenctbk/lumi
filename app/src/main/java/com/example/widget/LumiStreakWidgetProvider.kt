@@ -7,8 +7,15 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
+import com.example.LumiApplication
 import com.example.MainActivity
 import com.example.R
+import com.example.data.db.DEFAULT_PROFILE_ID
+import com.example.model.TargetLanguage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * LumiStreakWidgetProvider
@@ -27,8 +34,50 @@ class LumiStreakWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
-        for (appWidgetId in appWidgetIds) {
-            updateAppWidget(context, appWidgetManager, appWidgetId)
+        val pendingResult = goAsync()
+        val app = context.applicationContext as? LumiApplication
+        val repository = app?.repository
+
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                withTimeoutOrNull(8_000L) {
+                    if (repository != null) {
+                        val prefs = repository.getUserPreferencesSnapshot()
+                        val profileId = prefs?.activeProfileId ?: DEFAULT_PROFILE_ID
+                        val profile = repository.getProfileById(profileId)
+                        val langCode = profile?.languageCode ?: prefs?.activeLanguageCode ?: "es"
+                        val lang = TargetLanguage.fromCode(langCode)
+                        val allStats = repository.getAllDailyStatsSnapshot(profileId)
+                        val streakDays = repository.calculateConsecutiveStreak(allStats)
+                        val now = System.currentTimeMillis()
+                        val progress = repository.getWordProgressSnapshot(lang.code, profileId)
+                        val dueCount = progress.count { it.nextReviewAt <= now }
+                        val wotd = repository.getWordOfTheDay()
+                        val wotdTarget = wotd.translations[lang.code] ?: wotd.englishWord
+
+                        saveSnapshotAndRefresh(
+                            context = context,
+                            kidName = profile?.name ?: "",
+                            kidAvatar = profile?.avatar ?: "🦊",
+                            streakDays = streakDays,
+                            dueCount = dueCount,
+                            totalStars = profile?.totalStarsEarned ?: prefs?.totalStarsEarned ?: 0,
+                            langFlag = lang.flagEmoji,
+                            wordEmoji = wotd.emoji,
+                            wordTarget = wotdTarget,
+                            wordEnglish = wotd.englishWord
+                        )
+                        return@withTimeoutOrNull
+                    }
+                }
+            } catch (_: Exception) {
+                // Fall back to cached SharedPreferences snapshot below
+            } finally {
+                for (appWidgetId in appWidgetIds) {
+                    updateAppWidget(context, appWidgetManager, appWidgetId)
+                }
+                pendingResult.finish()
+            }
         }
     }
 

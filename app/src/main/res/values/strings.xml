@@ -225,7 +225,7 @@
     <string name="world_map_choose_compact">CHOOSE AN ISLAND • %1$s</string>
     <string name="world_map_choose_wide">SELECT AN ISLAND TO START YOUR LESSON IN %1$s</string>
     <string name="world_map_stars_count">%1$d Stars</string>
-    <string name="world_map_kid_safe">⭐ 100% Kid Safe</string>
+    <string name="world_map_kid_safe" formatted="false">⭐ 100% Kid Safe</string>
     <string name="world_map_start_lessons">Start Island Lessons 🚀</string>
     <string name="world_map_island_mastery">%1$d / %2$d words mastered</string>
 
@@ -273,8 +273,8 @@
     <string name="parent_dashboard_srs_title">Spaced Repetition (SRS) Queue</string>
     <string name="parent_dashboard_srs_desc">Words your child missed are prioritized in upcoming games until mastered.</string>
     <string name="parent_dashboard_srs_due">Words Scheduled for Re-Practice (%1$d):</string>
-    <string name="parent_dashboard_srs_perfect">🌟 100% accuracy on practiced words so far! Keep exploring!</string>
-    <string name="parent_dashboard_coppa_badge">100% COPPA &amp; GDPR-K Compliant • On-Device</string>
+    <string name="parent_dashboard_srs_perfect" formatted="false">🌟 100% accuracy on practiced words so far! Keep exploring!</string>
+    <string name="parent_dashboard_coppa_badge" formatted="false">100% COPPA &amp; GDPR-K Compliant • On-Device</string>
     <string name="parent_dashboard_close_preview">Close Preview</string>
 
     <!-- Pronunciation & Games -->
@@ -436,7 +436,7 @@
     <string name="parent_qr_scan_short">Scan with any phone camera to view progress offline.</string>
     <string name="parent_qr_copy_btn">Copy Report</string>
     <string name="parent_qr_copied_toast">Report copied!</string>
-    <string name="parent_qr_privacy_title">100% Kid-Safe &amp; On-Device</string>
+    <string name="parent_qr_privacy_title" formatted="false">100% Kid-Safe &amp; On-Device</string>
     <string name="parent_qr_privacy_desc">No accounts or tracking. Progress stays on this device.</string>
     <string name="parent_mirror_label">Lumi Parent Report</string>
 

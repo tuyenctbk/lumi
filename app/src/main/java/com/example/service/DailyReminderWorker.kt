@@ -16,6 +16,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.example.LumiApplication
 import com.example.MainActivity
+import kotlinx.coroutines.CancellationException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -37,8 +38,11 @@ class DailyReminderWorker(
 
         return try {
             val prefs = repository?.getUserPreferencesSnapshot()
+            if (prefs?.isNotificationsEnabled == false) {
+                return Result.success()
+            }
             val profileId = prefs?.activeProfileId ?: com.example.data.db.DEFAULT_PROFILE_ID
-            val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+            val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
             val todayStat = repository?.getDailyStat(todayKey, profileId)
             val allStats = repository?.getAllDailyStatsSnapshot(profileId) ?: emptyList()
             val streakDays = repository?.calculateConsecutiveStreak(allStats) ?: 0
@@ -51,7 +55,9 @@ class DailyReminderWorker(
             }
 
             Result.success()
-        } catch (e: Exception) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
             Result.retry()
         }
     }
@@ -124,6 +130,10 @@ class DailyReminderWorker(
                 ExistingPeriodicWorkPolicy.KEEP,
                 reminderRequest
             )
+        }
+
+        fun cancelDailyReminder(context: Context) {
+            WorkManager.getInstance(context.applicationContext).cancelUniqueWork(WORK_NAME)
         }
     }
 }

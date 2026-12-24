@@ -93,6 +93,8 @@ class PixabayRepository(
                 if (!photoUrl.isNullOrBlank()) {
                     return@withContext photoUrl
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.w("PixabayRepository", "Pixabay search error for $wordKey, using fallback", e)
             }

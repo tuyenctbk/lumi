@@ -79,8 +79,7 @@ fun LumiQuestModal(
     onDismiss: () -> Unit,
     onReplayAudio: () -> Unit
 ) {
-    var secondsLeft by remember { mutableIntStateOf(quest.durationSeconds) }
-    var isTimerRunning by remember { mutableIntStateOf(1) }
+    var secondsLeft by remember(quest.id) { mutableIntStateOf(quest.durationSeconds) }
 
     LaunchedEffect(quest.id) {
         while (secondsLeft > 0) {

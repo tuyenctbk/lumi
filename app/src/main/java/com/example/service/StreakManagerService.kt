@@ -22,7 +22,7 @@ import java.util.Locale
  */
 class StreakManagerService(private val dao: LumiDao) {
 
-    private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    private fun newDateFormat() = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
     val allDailyStatsFlow: Flow<List<DailyLearningStatsEntity>> = dao.getAllDailyStats()
 
@@ -36,24 +36,26 @@ class StreakManagerService(private val dao: LumiDao) {
         accuracy: Float
     ): Int = withContext(Dispatchers.IO) {
         val now = Date()
-        val todayStr = dateFormat.format(now)
+        val todayStr = newDateFormat().format(now)
         val dayLabel = SimpleDateFormat("EEE", Locale.getDefault()).format(now)
 
         val existingStat = dao.getDailyStatForDate(todayStr)
+        val clampedAccuracy = accuracy.coerceIn(0f, 1f)
         val newWords = (existingStat?.wordsPracticed ?: 0) + wordsPracticed
+        val newCorrect = (existingStat?.correctCount ?: 0) + kotlin.math.round(wordsPracticed * clampedAccuracy).toInt()
+        val updatedAccuracy = if (newWords > 0) (newCorrect.toFloat() / newWords).coerceIn(0f, 1f) else 1.0f
         val newMinutes = (existingStat?.minutesPracticed ?: 0) + (durationSeconds / 60).coerceAtLeast(1)
         val newSessions = (existingStat?.sessionsCompleted ?: 0) + 1
-        val updatedAccuracy = if (existingStat == null) accuracy else (existingStat.accuracy + accuracy) / 2f
 
         val updatedStat = DailyLearningStatsEntity(
             dateString = todayStr,
             dayLabel = dayLabel,
             wordsPracticed = newWords,
-            correctCount = (newWords * updatedAccuracy).toInt(),
+            correctCount = newCorrect,
             minutesPracticed = newMinutes,
             sessionsCompleted = newSessions,
             accuracy = updatedAccuracy,
-            isGoalMet = newWords >= 3 || newMinutes >= 2,
+            isGoalMet = newWords >= 10 || (existingStat?.isGoalMet == true),
             timestamp = System.currentTimeMillis()
         )
 
@@ -72,6 +74,7 @@ class StreakManagerService(private val dao: LumiDao) {
     fun calculateConsecutiveStreak(statsList: List<DailyLearningStatsEntity>): Int {
         if (statsList.isEmpty()) return 0
 
+        val dateFormat = newDateFormat()
         val calendar = Calendar.getInstance()
         val todayStr = dateFormat.format(calendar.time)
 
@@ -166,10 +169,9 @@ class StreakManagerService(private val dao: LumiDao) {
 
         fun getInstance(context: Context): StreakManagerService {
             return instance ?: synchronized(this) {
-                val db = LumiDatabase.getInstance(context)
-                val newInstance = StreakManagerService(db.lumiDao())
-                instance = newInstance
-                newInstance
+                instance ?: StreakManagerService(LumiDatabase.getInstance(context).lumiDao()).also {
+                    instance = it
+                }
             }
         }
     }

@@ -183,7 +183,7 @@
     <string name="world_map_choose_compact">اختر جزيرة • %1$s</string>
     <string name="world_map_choose_wide">اختر جزيرة للتعلم بـ %1$s</string>
     <string name="world_map_stars_count">%1$d نجمة</string>
-    <string name="world_map_kid_safe">⭐ آمن 100%</string>
+    <string name="world_map_kid_safe" formatted="false">⭐ آمن 100%</string>
     <string name="world_map_start_lessons">ابدأ الدروس 🚀</string>
     <string name="world_map_island_mastery">أتقنت %1$d / %2$d كلمة</string>
     <string name="settings_title">الإعدادات</string>
@@ -229,8 +229,8 @@
     <string name="parent_dashboard_srs_title">قائمة المراجعة (SRS)</string>
     <string name="parent_dashboard_srs_desc">تظهر الكلمات الصعبة أكثر حتى إتقانها.</string>
     <string name="parent_dashboard_srs_due">للمراجعة (%1$d):</string>
-    <string name="parent_dashboard_srs_perfect">🌟 دقة 100% حتى الآن!</string>
-    <string name="parent_dashboard_coppa_badge">متوافق مع COPPA وGDPR-K • محلي</string>
+    <string name="parent_dashboard_srs_perfect" formatted="false">🌟 دقة 100% حتى الآن!</string>
+    <string name="parent_dashboard_coppa_badge" formatted="false">متوافق مع COPPA وGDPR-K • محلي</string>
     <string name="parent_dashboard_close_preview">إغلاق المعاينة</string>
     <string name="pronunciation_title">مختبر النطق</string>
     <string name="pronunciation_tap_mic">اضغط الميكروفون وتحدث!</string>
@@ -382,7 +382,7 @@
     <string name="parent_qr_scan_short">امسح بالكاميرا لعرض التقدم دون إنترنت.</string>
     <string name="parent_qr_copy_btn">نسخ التقرير</string>
     <string name="parent_qr_copied_toast">تم النسخ!</string>
-    <string name="parent_qr_privacy_title">آمن 100% ومحلي</string>
+    <string name="parent_qr_privacy_title" formatted="false">آمن 100% ومحلي</string>
     <string name="parent_qr_privacy_desc">لا حسابات ولا تتبع. البيانات محفوظة على الجهاز.</string>
     <string name="parent_mirror_label">تقرير أهل Lumi</string>
 

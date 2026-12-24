@@ -19,7 +19,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         Lesson::class,
         Progress::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class LumiDatabase : RoomDatabase() {
@@ -164,18 +164,56 @@ abstract class LumiDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Lossless v5 -> v6 migration adding `languageCode` to the `word_progress`
+         * primary key so progress for the same word across different target languages
+         * does not collide or overwrite each other.
+         */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `word_progress_v6` (
+                        `profileId` TEXT NOT NULL,
+                        `wordId` TEXT NOT NULL,
+                        `languageCode` TEXT NOT NULL,
+                        `correctCount` INTEGER NOT NULL,
+                        `errorCount` INTEGER NOT NULL,
+                        `streak` INTEGER NOT NULL,
+                        `lastReviewedAt` INTEGER NOT NULL,
+                        `nextReviewAt` INTEGER NOT NULL,
+                        `easeFactor` REAL NOT NULL,
+                        `intervalDays` INTEGER NOT NULL,
+                        `isMastered` INTEGER NOT NULL,
+                        `isFavorite` INTEGER NOT NULL,
+                        PRIMARY KEY(`profileId`, `languageCode`, `wordId`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT OR REPLACE INTO `word_progress_v6`
+                    (`profileId`, `wordId`, `languageCode`, `correctCount`, `errorCount`, `streak`, `lastReviewedAt`, `nextReviewAt`, `easeFactor`, `intervalDays`, `isMastered`, `isFavorite`)
+                    SELECT `profileId`, `wordId`, `languageCode`, `correctCount`, `errorCount`, `streak`, `lastReviewedAt`, `nextReviewAt`, `easeFactor`, `intervalDays`, `isMastered`, `isFavorite`
+                    FROM `word_progress`
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE `word_progress`")
+                db.execSQL("ALTER TABLE `word_progress_v6` RENAME TO `word_progress`")
+            }
+        }
+
         fun getInstance(context: Context): LumiDatabase {
             return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
+                INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     LumiDatabase::class.java,
                     "lumi_learning.db"
                 )
-                    .addMigrations(MIGRATION_4_5)
+                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
-                INSTANCE = instance
-                instance
+                    .also { INSTANCE = it }
             }
         }
     }

@@ -89,8 +89,15 @@ class SpeechHelper(context: Context) {
     private fun applyOfflineVoiceOptimization() {
         if (!isInitialized) return
         try {
-            tts?.voices?.find { !it.isNetworkConnectionRequired }?.let { localVoice ->
-                tts?.voice = localVoice
+            val offlineEnglishVoices = tts?.voices?.filter {
+                !it.isNetworkConnectionRequired &&
+                    it.locale.language.equals(Locale.US.language, ignoreCase = true)
+            }.orEmpty()
+            val preferred = offlineEnglishVoices.firstOrNull {
+                it.locale.country.equals(Locale.US.country, ignoreCase = true)
+            } ?: offlineEnglishVoices.firstOrNull()
+            if (preferred != null) {
+                tts?.voice = preferred
             }
         } catch (_: Exception) {
             // Fallback gracefully on standard engine default
@@ -123,7 +130,10 @@ class SpeechHelper(context: Context) {
         val params = Bundle().apply {
             putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId)
         }
-        tts?.speak(instructionText, queueMode, params, utteranceId)
+        val result = tts?.speak(instructionText, queueMode, params, utteranceId)
+        if (result != TextToSpeech.SUCCESS) {
+            callbacks.remove(utteranceId)
+        }
     }
 
     /**
@@ -179,7 +189,10 @@ class SpeechHelper(context: Context) {
         val params = Bundle().apply {
             putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId)
         }
-        tts?.speak(word, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
+        val result = tts?.speak(word, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
+        if (result != TextToSpeech.SUCCESS) {
+            callbacks.remove(utteranceId)
+        }
     }
 
     /**
@@ -209,7 +222,9 @@ class SpeechHelper(context: Context) {
 
     fun shutdown() {
         callbacks.clear()
+        isInitialized = false
         tts?.stop()
         tts?.shutdown()
+        tts = null
     }
 }

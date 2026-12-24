@@ -100,8 +100,11 @@ fun MemoryMatchScreen(
     val soundManager = remember { SoundManager.getInstance(context) }
     val targetLanguage by viewModel.targetLanguage.collectAsState()
 
-    // Setup 6 unique pairs (12 total cards)
-    val cards = remember(targetLanguage) {
+    val activeCategory by viewModel.activeCategory.collectAsState()
+    val sessionStartMs = remember(targetLanguage, activeCategory) { System.currentTimeMillis() }
+
+    // Setup up to 6 unique pairs (works for smaller categories too) using Compose SnapshotStateList
+    val cards = remember(targetLanguage, activeCategory) {
         val selectedItems = viewModel.currentCategoryWords.shuffled().take(6)
         val list = mutableListOf<MemoryCard>()
         var idCounter = 0
@@ -109,13 +112,14 @@ fun MemoryMatchScreen(
             list.add(MemoryCard(idCounter++, item, CardContentDisplay.EMOJI))
             list.add(MemoryCard(idCounter++, item, CardContentDisplay.WORD))
         }
-        list.shuffled().toMutableList()
+        mutableStateListOf<MemoryCard>().apply { addAll(list.shuffled()) }
     }
+    val totalPairs = cards.size / 2
 
-    val flippedIndices = remember { mutableStateListOf<Int>() }
-    val matchedPairs = remember { mutableStateListOf<String>() }
-    var score by remember { mutableIntStateOf(0) }
-    var confettiTrigger by remember { mutableStateOf(false) }
+    val flippedIndices = remember(cards) { mutableStateListOf<Int>() }
+    val matchedPairs = remember(cards) { mutableStateListOf<String>() }
+    var score by remember(cards) { mutableIntStateOf(0) }
+    var confettiTrigger by remember(cards) { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.speakLumi("Match the word with its picture card!", MascotMood.HAPPY)
@@ -170,7 +174,7 @@ fun MemoryMatchScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = stringResource(R.string.memory_match_pairs, matchedPairs.size, 6),
+                            text = stringResource(R.string.memory_match_pairs, matchedPairs.size, totalPairs),
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -245,8 +249,10 @@ fun MemoryMatchScreen(
                                             viewModel.speakWord(card1.item)
                                             viewModel.onAnswerGiven(card1.item.id, true)
 
-                                            if (matchedPairs.size == 6) {
-                                                confettiTrigger = !confettiTrigger
+                                            if (totalPairs > 0 && matchedPairs.size == totalPairs) {
+                                                confettiTrigger = true
+                                                val durationSec = ((System.currentTimeMillis() - sessionStartMs) / 1000L).toInt().coerceAtLeast(5)
+                                                viewModel.onSessionCompleted("memory_match", totalPairs, totalPairs, durationSec)
                                                 viewModel.speakLumi("Hooray! You matched all the cards!", MascotMood.CELEBRATING)
                                             }
 
@@ -293,18 +299,18 @@ fun MemoryMatchScreen(
                     }
                 }
 
-                LaunchedEffect(flippedIndices.size) {
+                LaunchedEffect(flippedIndices.size, cards) {
                     if (flippedIndices.size == 2) {
                         val idx1 = flippedIndices[0]
                         val idx2 = flippedIndices[1]
-                        if (cards[idx1].item.id != cards[idx2].item.id) {
+                        if (idx1 in cards.indices && idx2 in cards.indices && cards[idx1].item.id != cards[idx2].item.id) {
                             delay(1000)
                             flippedIndices.clear()
                         }
                     }
                 }
 
-                if (matchedPairs.size == 6) {
+                if (totalPairs > 0 && matchedPairs.size == totalPairs) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Button(
                         onClick = onBack,

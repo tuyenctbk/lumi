@@ -154,7 +154,7 @@ fun BalloonPopGameScreen(
     }
 
     LaunchedEffect(words, targetLanguage) {
-        if (words.isNotEmpty()) {
+        if (words.isNotEmpty() && !isGameOver && !isAdvancingRound) {
             setupNewRound()
         }
     }
@@ -465,6 +465,8 @@ fun BalloonPopGameScreen(
                     correctRounds = 0
                     currentRound = 1
                     streak = 0
+                    showConfetti = false
+                    reactionState = null
                     isAdvancingRound = false
                     isGameOver = false
                     setupNewRound()

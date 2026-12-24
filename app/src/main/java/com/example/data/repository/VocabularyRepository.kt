@@ -1254,12 +1254,24 @@ class VocabularyRepository(
     }
 
     fun getWordOfTheDay(dateString: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())): VocabularyItem {
-        val hash = kotlin.math.abs(dateString.hashCode())
+        val hash = dateString.hashCode() and Int.MAX_VALUE
         return allVocabulary[hash % allVocabulary.size]
     }
 
     fun getWordProgressStream(langCode: String, profileId: String = DEFAULT_PROFILE_ID): Flow<List<WordProgressEntity>> {
         return dao.getAllProgress(langCode, profileId)
+    }
+
+    suspend fun getWordProgressSnapshot(langCode: String, profileId: String = DEFAULT_PROFILE_ID): List<WordProgressEntity> {
+        return dao.getAllProgressSnapshot(langCode, profileId)
+    }
+
+    suspend fun getMasteredCountSnapshot(langCode: String, profileId: String = DEFAULT_PROFILE_ID): Int {
+        return dao.getMasteredCountSnapshot(langCode, profileId)
+    }
+
+    suspend fun getSessionCountSnapshot(profileId: String = DEFAULT_PROFILE_ID): Int {
+        return dao.getSessionCountSnapshot(profileId)
     }
 
     suspend fun recordAnswer(
@@ -1282,7 +1294,7 @@ class VocabularyRepository(
         quality: Sm2Quality,
         profileId: String = DEFAULT_PROFILE_ID
     ): List<BadgeEntity> {
-        val existing = dao.getProgressForWord(wordId, profileId) ?: WordProgressEntity(
+        val existing = dao.getProgressForWord(wordId, langCode, profileId) ?: WordProgressEntity(
             profileId = profileId,
             wordId = wordId,
             languageCode = langCode
@@ -1333,7 +1345,7 @@ class VocabularyRepository(
         if (isMastered) {
             val badge = BadgeEntity(
                 profileId = profileId,
-                id = "master_${wordId}",
+                id = "master_${langCode}_${wordId}",
                 title = "Word Star!",
                 description = "Mastered word #${wordId}",
                 iconEmoji = "⭐"
@@ -1413,14 +1425,17 @@ class VocabularyRepository(
         durationSeconds: Int,
         profileId: String = DEFAULT_PROFILE_ID
     ): DailyLearningStatsEntity {
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val dayLabelFormat = SimpleDateFormat("EEE", Locale.getDefault())
         val now = Date()
         val dateString = dateFormat.format(now)
         val dayLabel = dayLabelFormat.format(now)
 
         val existing = dao.getDailyStatForDate(dateString, profileId)
+        val clampedAccuracy = accuracy.coerceIn(0f, 1f)
         val newWords = (existing?.wordsPracticed ?: 0) + wordsPracticed
+        val newCorrect = (existing?.correctCount ?: 0) + kotlin.math.round(wordsPracticed * clampedAccuracy).toInt()
+        val dailyAccuracy = if (newWords > 0) (newCorrect.toFloat() / newWords).coerceIn(0f, 1f) else 1.0f
         val newMinutes = (existing?.minutesPracticed ?: 0) + (durationSeconds / 60).coerceAtLeast(1)
         val newSessions = (existing?.sessionsCompleted ?: 0) + 1
         val isGoalMet = newWords >= 10 || (existing?.isGoalMet == true)
@@ -1430,10 +1445,10 @@ class VocabularyRepository(
             dateString = dateString,
             dayLabel = dayLabel,
             wordsPracticed = newWords,
-            correctCount = (existing?.correctCount ?: 0) + (wordsPracticed * accuracy).toInt(),
+            correctCount = newCorrect,
             minutesPracticed = newMinutes,
             sessionsCompleted = newSessions,
-            accuracy = accuracy,
+            accuracy = dailyAccuracy,
             isGoalMet = isGoalMet,
             timestamp = System.currentTimeMillis()
         )
@@ -1442,6 +1457,35 @@ class VocabularyRepository(
     }
 
     suspend fun seedInitialDataIfNeeded() {
+        // Seed default user preferences & default sibling profile FIRST using IGNORE
+        // so concurrent startup reads/writes never get overwritten.
+        dao.insertUserPreferencesIfAbsent(
+            UserPreferencesEntity(
+                id = 1,
+                activeProfileId = DEFAULT_PROFILE_ID,
+                activeLanguageCode = "es",
+                dailyGoalMinutes = 10,
+                isSoundEnabled = true,
+                isNotificationsEnabled = true,
+                totalStarsEarned = 0,
+                physicalBreaksCount = 0
+            )
+        )
+        val existingPref = dao.getUserPreferencesSnapshot() ?: UserPreferencesEntity()
+        if (dao.getAllProfilesSnapshot().isEmpty()) {
+            dao.insertProfileIfAbsent(
+                KidProfileEntity(
+                    id = DEFAULT_PROFILE_ID,
+                    name = "",
+                    avatar = "🦊",
+                    languageCode = existingPref.activeLanguageCode,
+                    totalStarsEarned = existingPref.totalStarsEarned,
+                    physicalBreaksCount = existingPref.physicalBreaksCount,
+                    createdAt = 0L
+                )
+            )
+        }
+
         // Seed Vocabulary Items into Room DB if empty
         vocabularyDao?.let { vDao ->
             val total = vDao.getTotalCountDirect("es")
@@ -1524,33 +1568,6 @@ class VocabularyRepository(
         if (lessonEntities.isNotEmpty()) {
             dao.insertLessons(lessonEntities)
         }
-
-        // Ensure default user preference is initialized
-        val existingPref = dao.getUserPreferencesSnapshot() ?: UserPreferencesEntity(
-            id = 1,
-            activeProfileId = DEFAULT_PROFILE_ID,
-            activeLanguageCode = "es",
-            dailyGoalMinutes = 10,
-            isSoundEnabled = true,
-            isNotificationsEnabled = true,
-            totalStarsEarned = 0,
-            physicalBreaksCount = 0
-        ).also { dao.saveUserPreferences(it) }
-
-        // Ensure at least one sibling profile exists
-        if (dao.getAllProfilesSnapshot().isEmpty()) {
-            dao.saveProfile(
-                KidProfileEntity(
-                    id = DEFAULT_PROFILE_ID,
-                    name = "",
-                    avatar = "🦊",
-                    languageCode = existingPref.activeLanguageCode,
-                    totalStarsEarned = existingPref.totalStarsEarned,
-                    physicalBreaksCount = existingPref.physicalBreaksCount,
-                    createdAt = 0L
-                )
-            )
-        }
     }
 
     // Sibling Profiles API
@@ -1560,11 +1577,7 @@ class VocabularyRepository(
     suspend fun saveProfile(profile: KidProfileEntity) = dao.saveProfile(profile)
     suspend fun deleteProfileCascade(profileId: String) {
         if (profileId == DEFAULT_PROFILE_ID) return
-        dao.deleteAllProgressForProfile(profileId)
-        dao.deleteAllBadgesForProfile(profileId)
-        dao.deleteAllSessionsForProfile(profileId)
-        dao.deleteAllDailyStatsForProfile(profileId)
-        dao.deleteProfile(profileId)
+        dao.deleteProfileCascade(profileId)
     }
 
     fun getAllBadges(profileId: String = DEFAULT_PROFILE_ID): Flow<List<BadgeEntity>> = dao.getAllBadges(profileId)
@@ -1597,7 +1610,7 @@ class VocabularyRepository(
 
     fun calculateConsecutiveStreak(statsList: List<DailyLearningStatsEntity>): Int {
         if (statsList.isEmpty()) return 0
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val cal = Calendar.getInstance()
         var streak = 0
 

@@ -179,7 +179,7 @@
     <string name="world_map_choose_compact">しまをえらぼう • %1$s</string>
     <string name="world_map_choose_wide">しまをえらんで%1$sのレッスンをはじめよう</string>
     <string name="world_map_stars_count">%1$d スター</string>
-    <string name="world_map_kid_safe">⭐ 100% キッズ安全</string>
+    <string name="world_map_kid_safe" formatted="false">⭐ 100% キッズ安全</string>
     <string name="world_map_start_lessons">島のレッスンを開始 🚀</string>
     <string name="world_map_island_mastery">%1$d / %2$d 単語マスター</string>
     <string name="settings_title">アプリ設定</string>
@@ -225,8 +225,8 @@
     <string name="parent_dashboard_srs_title">間隔反復（SRS）復習リスト</string>
     <string name="parent_dashboard_srs_desc">まちがえた単語はマスターするまで次のゲームで優先的に出題されます。</string>
     <string name="parent_dashboard_srs_due">再練習予定の単語（%1$d）:</string>
-    <string name="parent_dashboard_srs_perfect">🌟 これまでの正答率100%！このまま楽しく探検しよう！</string>
-    <string name="parent_dashboard_coppa_badge">100% COPPA &amp; GDPR-K準拠 • 端末保存</string>
+    <string name="parent_dashboard_srs_perfect" formatted="false">🌟 これまでの正答率100%！このまま楽しく探検しよう！</string>
+    <string name="parent_dashboard_coppa_badge" formatted="false">100% COPPA &amp; GDPR-K準拠 • 端末保存</string>
     <string name="parent_dashboard_close_preview">プレビューを閉じる</string>
     <string name="pronunciation_title">発音ラボ</string>
     <string name="pronunciation_tap_mic">マイクをタップして話そう！</string>
@@ -385,7 +385,7 @@
     <string name="parent_qr_scan_short">スマホのカメラで読み取るとオフラインで確認できます。</string>
     <string name="parent_qr_copy_btn">レポートをコピー</string>
     <string name="parent_qr_copied_toast">コピーしました！</string>
-    <string name="parent_qr_privacy_title">100%安全・端末内保存</string>
+    <string name="parent_qr_privacy_title" formatted="false">100%安全・端末内保存</string>
     <string name="parent_qr_privacy_desc">アカウント登録・追跡なし。学習データはこの端末に保存されます。</string>
     <string name="parent_mirror_label">Lumi 保護者レポート</string>
 

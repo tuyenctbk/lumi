@@ -179,7 +179,7 @@
     <string name="world_map_choose_compact">ELIGE UNA ISLA • %1$s</string>
     <string name="world_map_choose_wide">ELIGE UNA ISLA PARA EMPEZAR EN %1$s</string>
     <string name="world_map_stars_count">%1$d Estrellas</string>
-    <string name="world_map_kid_safe">⭐ 100% Seguro para Niños</string>
+    <string name="world_map_kid_safe" formatted="false">⭐ 100% Seguro para Niños</string>
     <string name="world_map_start_lessons">Empezar Lecciones 🚀</string>
     <string name="world_map_island_mastery">%1$d / %2$d palabras dominadas</string>
     <string name="settings_title">Ajustes</string>
@@ -225,8 +225,8 @@
     <string name="parent_dashboard_srs_title">Cola de Repaso Espaciado (SRS)</string>
     <string name="parent_dashboard_srs_desc">Las palabras falladas aparecen primero en los siguientes juegos hasta dominarlas.</string>
     <string name="parent_dashboard_srs_due">Palabras para repasar (%1$d):</string>
-    <string name="parent_dashboard_srs_perfect">🌟 ¡100% de acierto hasta ahora! ¡Sigue explorando!</string>
-    <string name="parent_dashboard_coppa_badge">100% COPPA y GDPR-K • Datos Locales</string>
+    <string name="parent_dashboard_srs_perfect" formatted="false">🌟 ¡100% de acierto hasta ahora! ¡Sigue explorando!</string>
+    <string name="parent_dashboard_coppa_badge" formatted="false">100% COPPA y GDPR-K • Datos Locales</string>
     <string name="parent_dashboard_close_preview">Cerrar Vista</string>
     <string name="pronunciation_title">Laboratorio de Pronunciación</string>
     <string name="pronunciation_tap_mic">¡Toca el micrófono para hablar!</string>
@@ -385,7 +385,7 @@
     <string name="parent_qr_scan_short">Escanea con cualquier cámara para ver el progreso sin conexión.</string>
     <string name="parent_qr_copy_btn">Copiar informe</string>
     <string name="parent_qr_copied_toast">¡Informe copiado!</string>
-    <string name="parent_qr_privacy_title">100% seguro y local</string>
+    <string name="parent_qr_privacy_title" formatted="false">100% seguro y local</string>
     <string name="parent_qr_privacy_desc">Sin cuentas ni rastreo. El progreso se guarda en este dispositivo.</string>
     <string name="parent_mirror_label">Informe para padres Lumi</string>
 

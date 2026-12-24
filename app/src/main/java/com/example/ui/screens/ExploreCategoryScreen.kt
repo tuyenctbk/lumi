@@ -420,7 +420,14 @@ fun ExploreCategoryScreen(
             }
         }
 
-        // Animated Lumi in Corner (scaled neatly on mobile)
+    androidx.compose.runtime.LaunchedEffect(confettiTrigger) {
+        if (confettiTrigger) {
+            kotlinx.coroutines.delay(2200)
+            confettiTrigger = false
+        }
+    }
+
+    // Animated Lumi in Corner (scaled neatly on mobile)
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)

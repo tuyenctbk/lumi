@@ -183,7 +183,7 @@
     <string name="world_map_choose_compact">เลือกเกาะ • %1$s</string>
     <string name="world_map_choose_wide">เลือกเกาะเพื่อเรียน %1$s</string>
     <string name="world_map_stars_count">%1$d ดาว</string>
-    <string name="world_map_kid_safe">⭐ ปลอดภัย 100%</string>
+    <string name="world_map_kid_safe" formatted="false">⭐ ปลอดภัย 100%</string>
     <string name="world_map_start_lessons">เริ่มบทเรียน 🚀</string>
     <string name="world_map_island_mastery">เชี่ยวชาญ %1$d / %2$d คำ</string>
     <string name="settings_title">การตั้งค่า</string>
@@ -229,8 +229,8 @@
     <string name="parent_dashboard_srs_title">คิวทบทวน (SRS)</string>
     <string name="parent_dashboard_srs_desc">คำที่ตอบผิดจะกลับมาให้ฝึกซ้ำจนจำได้</string>
     <string name="parent_dashboard_srs_due">รอทบทวน (%1$d):</string>
-    <string name="parent_dashboard_srs_perfect">🌟 แม่นยำ 100% จนถึงตอนนี้!</string>
-    <string name="parent_dashboard_coppa_badge">ปลอดภัยตาม COPPA &amp; GDPR-K • เก็บในเครื่อง</string>
+    <string name="parent_dashboard_srs_perfect" formatted="false">🌟 แม่นยำ 100% จนถึงตอนนี้!</string>
+    <string name="parent_dashboard_coppa_badge" formatted="false">ปลอดภัยตาม COPPA &amp; GDPR-K • เก็บในเครื่อง</string>
     <string name="parent_dashboard_close_preview">ปิดตัวอย่าง</string>
     <string name="pronunciation_title">แล็บออกเสียง</string>
     <string name="pronunciation_tap_mic">แตะไมค์เพื่อพูด!</string>
@@ -382,7 +382,7 @@
     <string name="parent_qr_scan_short">สแกนด้วยกล้องมือถือเพื่อดูแบบออฟไลน์</string>
     <string name="parent_qr_copy_btn">คัดลอกรายงาน</string>
     <string name="parent_qr_copied_toast">คัดลอกรายงานแล้ว!</string>
-    <string name="parent_qr_privacy_title">ปลอดภัย 100% • เก็บในเครื่อง</string>
+    <string name="parent_qr_privacy_title" formatted="false">ปลอดภัย 100% • เก็บในเครื่อง</string>
     <string name="parent_qr_privacy_desc">ไม่ต้องสมัครบัญชี ไม่มีการติดตาม ข้อมูลอยู่ในเครื่องนี้</string>
     <string name="parent_mirror_label">รายงานผู้ปกครอง Lumi</string>
 

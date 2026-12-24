@@ -89,7 +89,7 @@ fun SoundMatchScreen(
     var isGameOver by remember { mutableStateOf(false) }
 
     var targetItem by remember {
-        mutableStateOf(sessionWords.firstOrNull() ?: allWords.first())
+        mutableStateOf(sessionWords.firstOrNull() ?: allWords.firstOrNull())
     }
     var options by remember { mutableStateOf(emptyList<VocabularyItem>()) }
     var selectedOptionId by remember { mutableStateOf<String?>(null) }
@@ -97,7 +97,7 @@ fun SoundMatchScreen(
     var confettiTrigger by remember { mutableStateOf(false) }
 
     fun nextRound(roundIdx: Int) {
-        val target = sessionWords.getOrElse(roundIdx - 1) { allWords.random() }
+        val target = sessionWords.getOrNull(roundIdx - 1) ?: allWords.randomOrNull() ?: return
         targetItem = target
         val distractors = allWords.filter { it.id != target.id }.shuffled().take(3)
         options = (distractors + target).shuffled()
@@ -106,20 +106,30 @@ fun SoundMatchScreen(
         confettiTrigger = false
     }
 
-    LaunchedEffect(currentRound) {
-        nextRound(currentRound)
-        delay(400)
-        viewModel.speakWord(targetItem)
+    LaunchedEffect(currentRound, targetLanguage) {
+        if (!isGameOver) {
+            nextRound(currentRound)
+            val current = targetItem ?: return@LaunchedEffect
+            delay(400)
+            viewModel.speakWord(current)
+        }
+    }
+
+    val activeTarget = targetItem
+    if (activeTarget == null) {
+        LaunchedEffect(Unit) { onBack() }
+        return
     }
 
     val coroutineScope = rememberCoroutineScope()
 
     fun onOptionChosen(opt: VocabularyItem) {
+        val current = targetItem ?: return
         if (!isRevealed) {
             selectedOptionId = opt.id
             isRevealed = true
-            val correct = opt.id == targetItem.id
-            viewModel.onAnswerGiven(targetItem.id, correct)
+            val correct = opt.id == current.id
+            viewModel.onAnswerGiven(current.id, correct)
             if (correct) {
                 correctCount++
                 confettiTrigger = true
@@ -207,7 +217,7 @@ fun SoundMatchScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     FocusableCard(
-                        onClick = { viewModel.speakWord(targetItem) },
+                        onClick = { viewModel.speakWord(activeTarget) },
                         shape = RoundedCornerShape(14.dp),
                         backgroundColor = SleekEmerald,
                         unfocusedBorderColor = SleekEmeraldDark,
@@ -303,7 +313,7 @@ fun SoundMatchScreen(
                         items(options) { opt ->
                             SoundOptionCard(
                                 opt = opt,
-                                targetItem = targetItem,
+                                targetItem = activeTarget,
                                 targetLanguageCode = targetLanguage.code,
                                 isRevealed = isRevealed,
                                 isSelected = selectedOptionId == opt.id,
@@ -324,7 +334,7 @@ fun SoundMatchScreen(
                             Box(modifier = Modifier.weight(1f)) {
                                 SoundOptionCard(
                                     opt = opt,
-                                    targetItem = targetItem,
+                                    targetItem = activeTarget,
                                     targetLanguageCode = targetLanguage.code,
                                     isRevealed = isRevealed,
                                     isSelected = selectedOptionId == opt.id,
@@ -357,7 +367,7 @@ fun SoundMatchScreen(
                 .navigationBarsPadding()
                 .padding(end = if (isMobile) 10.dp else 24.dp, bottom = if (isMobile) 8.dp else 12.dp)
         ) {
-            val isSelectedCorrect = if (isRevealed && selectedOptionId != null) (selectedOptionId == targetItem.id) else null
+            val isSelectedCorrect = if (isRevealed && selectedOptionId != null) (selectedOptionId == activeTarget.id) else null
             LumiLottieReaction(
                 isCorrect = isSelectedCorrect,
                 streakCount = correctCount,

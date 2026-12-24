@@ -45,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -414,7 +415,7 @@ fun StickerBookScreen(
                                         Text(
                                             text = sticker.emoji,
                                             fontSize = 38.sp,
-                                            color = if (sticker.isUnlocked) Color.Unspecified else Color.Unspecified.copy(alpha = 0.45f)
+                                            modifier = Modifier.alpha(if (sticker.isUnlocked) 1f else 0.45f)
                                         )
                                         if (!sticker.isUnlocked) {
                                             Icon(
@@ -572,6 +573,12 @@ fun StickerBookScreen(
                     }
                 }
             )
+        }
+        androidx.compose.runtime.LaunchedEffect(confettiTrigger) {
+            if (confettiTrigger) {
+                kotlinx.coroutines.delay(2200)
+                confettiTrigger = false
+            }
         }
     }
 }

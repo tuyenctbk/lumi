@@ -183,7 +183,7 @@
     <string name="world_map_choose_compact">KIES EEN EILAND • %1$s</string>
     <string name="world_map_choose_wide">KIES EEN EILAND IN %1$s</string>
     <string name="world_map_stars_count">%1$d sterren</string>
-    <string name="world_map_kid_safe">⭐ 100% veilig</string>
+    <string name="world_map_kid_safe" formatted="false">⭐ 100% veilig</string>
     <string name="world_map_start_lessons">Start lessen 🚀</string>
     <string name="world_map_island_mastery">%1$d / %2$d woorden</string>
     <string name="settings_title">Instellingen</string>
@@ -229,8 +229,8 @@
     <string name="parent_dashboard_srs_title">Herhaalwachtrij (SRS)</string>
     <string name="parent_dashboard_srs_desc">Gemiste woorden komen vaker terug tot ze geleerd zijn.</string>
     <string name="parent_dashboard_srs_due">Te herhalen (%1$d):</string>
-    <string name="parent_dashboard_srs_perfect">🌟 100% nauwkeurig tot nu toe!</string>
-    <string name="parent_dashboard_coppa_badge">100% COPPA &amp; GDPR-K • Lokaal</string>
+    <string name="parent_dashboard_srs_perfect" formatted="false">🌟 100% nauwkeurig tot nu toe!</string>
+    <string name="parent_dashboard_coppa_badge" formatted="false">100% COPPA &amp; GDPR-K • Lokaal</string>
     <string name="parent_dashboard_close_preview">Sluiten</string>
     <string name="pronunciation_title">Uitspraaklab</string>
     <string name="pronunciation_tap_mic">Tik op de microfoon om te praten!</string>
@@ -382,7 +382,7 @@
     <string name="parent_qr_scan_short">Scan met telefooncamera voor offline overzicht.</string>
     <string name="parent_qr_copy_btn">Kopieer rapport</string>
     <string name="parent_qr_copied_toast">Rapport gekopieerd!</string>
-    <string name="parent_qr_privacy_title">100% veilig &amp; lokaal</string>
+    <string name="parent_qr_privacy_title" formatted="false">100% veilig &amp; lokaal</string>
     <string name="parent_qr_privacy_desc">Geen accounts of tracking. Gegevens blijven op dit apparaat.</string>
     <string name="parent_mirror_label">Lumi Ouderrapport</string>
 

@@ -138,7 +138,7 @@ fun WordSorterGameScreen(
     }
 
     LaunchedEffect(allWords, targetLanguage) {
-        if (allWords.isNotEmpty()) {
+        if (allWords.isNotEmpty() && !isGameOver && !isAdvancingRound) {
             setupRound()
         }
     }
@@ -396,6 +396,8 @@ fun WordSorterGameScreen(
                     correctRounds = 0
                     currentRound = 1
                     streak = 0
+                    showConfetti = false
+                    reactionState = null
                     isAdvancingRound = false
                     isGameOver = false
                     setupRound()

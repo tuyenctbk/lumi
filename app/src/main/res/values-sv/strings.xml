@@ -183,7 +183,7 @@
     <string name="world_map_choose_compact">VÄLJ EN Ö • %1$s</string>
     <string name="world_map_choose_wide">VÄLJ EN Ö FÖR %1$s</string>
     <string name="world_map_stars_count">%1$d stjärnor</string>
-    <string name="world_map_kid_safe">⭐ 100% barnsäker</string>
+    <string name="world_map_kid_safe" formatted="false">⭐ 100% barnsäker</string>
     <string name="world_map_start_lessons">Starta lektioner 🚀</string>
     <string name="world_map_island_mastery">%1$d / %2$d ord</string>
     <string name="settings_title">Inställningar</string>
@@ -229,8 +229,8 @@
     <string name="parent_dashboard_srs_title">Repetitionskö (SRS)</string>
     <string name="parent_dashboard_srs_desc">Missade ord dyker upp oftare tills de sitter.</string>
     <string name="parent_dashboard_srs_due">Att repetera (%1$d):</string>
-    <string name="parent_dashboard_srs_perfect">🌟 100% träffsäkerhet hittills!</string>
-    <string name="parent_dashboard_coppa_badge">100% COPPA &amp; GDPR-K • Lokalt</string>
+    <string name="parent_dashboard_srs_perfect" formatted="false">🌟 100% träffsäkerhet hittills!</string>
+    <string name="parent_dashboard_coppa_badge" formatted="false">100% COPPA &amp; GDPR-K • Lokalt</string>
     <string name="parent_dashboard_close_preview">Stäng</string>
     <string name="pronunciation_title">Uttalslabb</string>
     <string name="pronunciation_tap_mic">Tryck på mikrofonen och tala!</string>
@@ -382,7 +382,7 @@
     <string name="parent_qr_scan_short">Skanna med mobilkameran för offline-rapport.</string>
     <string name="parent_qr_copy_btn">Kopiera rapport</string>
     <string name="parent_qr_copied_toast">Rapport kopierad!</string>
-    <string name="parent_qr_privacy_title">100% säker &amp; lokal</string>
+    <string name="parent_qr_privacy_title" formatted="false">100% säker &amp; lokal</string>
     <string name="parent_qr_privacy_desc">Inga konton eller spårning. All data stannar lokalt.</string>
     <string name="parent_mirror_label">Lumi Föräldrarapport</string>
 

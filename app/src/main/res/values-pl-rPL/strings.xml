@@ -183,7 +183,7 @@
     <string name="world_map_choose_compact">WYBIERZ WYSPĘ • %1$s</string>
     <string name="world_map_choose_wide">WYBIERZ WYSPĘ (%1$s)</string>
     <string name="world_map_stars_count">%1$d gwiazdek</string>
-    <string name="world_map_kid_safe">⭐ 100% bezpieczne</string>
+    <string name="world_map_kid_safe" formatted="false">⭐ 100% bezpieczne</string>
     <string name="world_map_start_lessons">Start lekcji 🚀</string>
     <string name="world_map_island_mastery">%1$d / %2$d słów</string>
     <string name="settings_title">Ustawienia</string>
@@ -229,8 +229,8 @@
     <string name="parent_dashboard_srs_title">Powtórki (SRS)</string>
     <string name="parent_dashboard_srs_desc">Błędne słowa wracają częściej aż do opanowania.</string>
     <string name="parent_dashboard_srs_due">Do powtórki (%1$d):</string>
-    <string name="parent_dashboard_srs_perfect">🌟 100% skuteczności jak dotąd!</string>
-    <string name="parent_dashboard_coppa_badge">100% COPPA i GDPR-K • Lokalnie</string>
+    <string name="parent_dashboard_srs_perfect" formatted="false">🌟 100% skuteczności jak dotąd!</string>
+    <string name="parent_dashboard_coppa_badge" formatted="false">100% COPPA i GDPR-K • Lokalnie</string>
     <string name="parent_dashboard_close_preview">Zamknij podgląd</string>
     <string name="pronunciation_title">Laboratorium wymowy</string>
     <string name="pronunciation_tap_mic">Stuknij mikrofon i mów!</string>
@@ -382,7 +382,7 @@
     <string name="parent_qr_scan_short">Zeskanuj telefonem, aby zobaczyć raport offline.</string>
     <string name="parent_qr_copy_btn">Kopiuj raport</string>
     <string name="parent_qr_copied_toast">Raport skopiowany!</string>
-    <string name="parent_qr_privacy_title">100% bezpieczne i lokalne</string>
+    <string name="parent_qr_privacy_title" formatted="false">100% bezpieczne i lokalne</string>
     <string name="parent_qr_privacy_desc">Bez kont i śledzenia. Dane zostają na urządzeniu.</string>
     <string name="parent_mirror_label">Raport rodzica Lumi</string>
 

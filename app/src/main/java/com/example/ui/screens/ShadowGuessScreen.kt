@@ -53,6 +53,7 @@ import com.example.ui.theme.SleekCoral
 import com.example.ui.theme.SleekEmerald
 import com.example.ui.viewmodel.LumiViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun ShadowGuessScreen(
@@ -66,20 +67,21 @@ fun ShadowGuessScreen(
     val isSpeaking by viewModel.isSpeaking.collectAsState()
 
     val allWords = remember { viewModel.getAllWords() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     var currentRound by remember { mutableIntStateOf(1) }
     val totalRounds = 5
     var correctCount by remember { mutableIntStateOf(0) }
     var isGameOver by remember { mutableStateOf(false) }
 
-    var targetItem by remember { mutableStateOf(allWords.random()) }
+    var targetItem by remember { mutableStateOf(allWords.randomOrNull()) }
     var options by remember { mutableStateOf(emptyList<VocabularyItem>()) }
     var selectedOptionId by remember { mutableStateOf<String?>(null) }
     var isRevealed by remember { mutableStateOf(false) }
     var confettiTrigger by remember { mutableStateOf(false) }
 
     fun nextRound() {
-        val target = allWords.random()
+        val target = allWords.randomOrNull() ?: return
         targetItem = target
         val distractors = allWords.filter { it.id != target.id }.shuffled().take(2)
         options = (distractors + target).shuffled()
@@ -92,6 +94,12 @@ fun ShadowGuessScreen(
         nextRound()
         delay(400)
         viewModel.speakLumi("Who is hiding in this mystery shadow?")
+    }
+
+    val activeTarget = targetItem
+    if (activeTarget == null) {
+        LaunchedEffect(Unit) { onBack() }
+        return
     }
 
     BoxWithConstraints(
@@ -170,7 +178,7 @@ fun ShadowGuessScreen(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            text = targetItem.emoji,
+                            text = activeTarget.emoji,
                             fontSize = if (isMobile) 62.sp else 70.sp,
                             modifier = Modifier.alpha(if (isRevealed) 1f else 0.18f)
                         )
@@ -188,7 +196,7 @@ fun ShadowGuessScreen(
                         options.forEach { opt ->
                             ShadowOptionCard(
                                 opt = opt,
-                                targetItem = targetItem,
+                                targetItem = activeTarget,
                                 targetLanguageCode = targetLanguage.code,
                                 selectedOptionId = selectedOptionId,
                                 isRevealed = isRevealed,
@@ -198,21 +206,22 @@ fun ShadowGuessScreen(
                                     if (!isRevealed) {
                                         selectedOptionId = opt.id
                                         isRevealed = true
-                                        val correct = opt.id == targetItem.id
-                                        viewModel.onAnswerGiven(targetItem.id, correct)
-                                        viewModel.speakWord(targetItem)
+                                        val correct = opt.id == activeTarget.id
+                                        viewModel.onAnswerGiven(activeTarget.id, correct)
+                                        viewModel.speakWord(activeTarget)
                                         if (correct) {
                                             correctCount++
                                             confettiTrigger = true
                                         }
-                                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                                        scope.launch {
+                                            delay(2000)
                                             if (currentRound < totalRounds) {
                                                 currentRound++
                                             } else {
                                                 isGameOver = true
                                                 viewModel.onSessionCompleted("shadow_guess", totalRounds, correctCount, 40)
                                             }
-                                        }, 2000)
+                                        }
                                     }
                                 }
                             )
@@ -227,7 +236,7 @@ fun ShadowGuessScreen(
                         options.forEach { opt ->
                             ShadowOptionCard(
                                 opt = opt,
-                                targetItem = targetItem,
+                                targetItem = activeTarget,
                                 targetLanguageCode = targetLanguage.code,
                                 selectedOptionId = selectedOptionId,
                                 isRevealed = isRevealed,
@@ -239,21 +248,22 @@ fun ShadowGuessScreen(
                                     if (!isRevealed) {
                                         selectedOptionId = opt.id
                                         isRevealed = true
-                                        val correct = opt.id == targetItem.id
-                                        viewModel.onAnswerGiven(targetItem.id, correct)
-                                        viewModel.speakWord(targetItem)
+                                        val correct = opt.id == activeTarget.id
+                                        viewModel.onAnswerGiven(activeTarget.id, correct)
+                                        viewModel.speakWord(activeTarget)
                                         if (correct) {
                                             correctCount++
                                             confettiTrigger = true
                                         }
-                                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                                        scope.launch {
+                                            delay(2000)
                                             if (currentRound < totalRounds) {
                                                 currentRound++
                                             } else {
                                                 isGameOver = true
                                                 viewModel.onSessionCompleted("shadow_guess", totalRounds, correctCount, 40)
                                             }
-                                        }, 2000)
+                                        }
                                     }
                                 }
                             )

@@ -183,7 +183,7 @@
     <string name="world_map_choose_compact">ВЫБЕРИТЕ ОСТРОВ • %1$s</string>
     <string name="world_map_choose_wide">ВЫБЕРИТЕ ОСТРОВ (%1$s)</string>
     <string name="world_map_stars_count">%1$d звёзд</string>
-    <string name="world_map_kid_safe">⭐ Безопасно</string>
+    <string name="world_map_kid_safe" formatted="false">⭐ Безопасно</string>
     <string name="world_map_start_lessons">Начать уроки 🚀</string>
     <string name="world_map_island_mastery">Выучено %1$d / %2$d</string>
     <string name="settings_title">Настройки</string>
@@ -229,8 +229,8 @@
     <string name="parent_dashboard_srs_title">Повторение (SRS)</string>
     <string name="parent_dashboard_srs_desc">Ошибочные слова чаще встречаются в играх.</string>
     <string name="parent_dashboard_srs_due">К повторению (%1$d):</string>
-    <string name="parent_dashboard_srs_perfect">🌟 Точность 100%! Так держать!</string>
-    <string name="parent_dashboard_coppa_badge">100% COPPA и GDPR-K • Локально</string>
+    <string name="parent_dashboard_srs_perfect" formatted="false">🌟 Точность 100%! Так держать!</string>
+    <string name="parent_dashboard_coppa_badge" formatted="false">100% COPPA и GDPR-K • Локально</string>
     <string name="parent_dashboard_close_preview">Закрыть</string>
     <string name="pronunciation_title">Лаборатория речи</string>
     <string name="pronunciation_tap_mic">Нажмите на микрофон!</string>
@@ -382,7 +382,7 @@
     <string name="parent_qr_scan_short">Отсканируйте камерой для офлайн-отчёта.</string>
     <string name="parent_qr_copy_btn">Копировать</string>
     <string name="parent_qr_copied_toast">Отчёт скопирован!</string>
-    <string name="parent_qr_privacy_title">100% безопасно • Локально</string>
+    <string name="parent_qr_privacy_title" formatted="false">100% безопасно • Локально</string>
     <string name="parent_qr_privacy_desc">Без аккаунтов и слежки. Данные на устройстве.</string>
     <string name="parent_mirror_label">Отчёт Lumi</string>
 

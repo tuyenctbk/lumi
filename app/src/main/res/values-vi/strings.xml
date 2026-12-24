@@ -179,7 +179,7 @@
     <string name="world_map_choose_compact">CHỌN HÒN ĐẢO • %1$s</string>
     <string name="world_map_choose_wide">CHỌN MỘT HÒN ĐẢO ĐỂ HỌC TIẾNG %1$s</string>
     <string name="world_map_stars_count">%1$d Ngôi sao</string>
-    <string name="world_map_kid_safe">⭐ 100% An toàn cho bé</string>
+    <string name="world_map_kid_safe" formatted="false">⭐ 100% An toàn cho bé</string>
     <string name="world_map_start_lessons">Bắt đầu bài học 🚀</string>
     <string name="world_map_island_mastery">Đã thuộc %1$d / %2$d từ</string>
     <string name="settings_title">Cài đặt ứng dụng</string>
@@ -225,8 +225,8 @@
     <string name="parent_dashboard_srs_title">Hàng đợi ôn tập ngắt quãng (SRS)</string>
     <string name="parent_dashboard_srs_desc">Các từ bé trả lời sai sẽ được ưu tiên xuất hiện lại cho đến khi thành thạo.</string>
     <string name="parent_dashboard_srs_due">Từ cần ôn luyện lại (%1$d):</string>
-    <string name="parent_dashboard_srs_perfect">🌟 Đạt độ chính xác 100% ở các từ đã học! Tiếp tục khám phá nhé!</string>
-    <string name="parent_dashboard_coppa_badge">100% Chuẩn COPPA &amp; GDPR-K • Lưu cục bộ</string>
+    <string name="parent_dashboard_srs_perfect" formatted="false">🌟 Đạt độ chính xác 100% ở các từ đã học! Tiếp tục khám phá nhé!</string>
+    <string name="parent_dashboard_coppa_badge" formatted="false">100% Chuẩn COPPA &amp; GDPR-K • Lưu cục bộ</string>
     <string name="parent_dashboard_close_preview">Đóng xem trước</string>
     <string name="pronunciation_title">Phòng luyện phát âm</string>
     <string name="pronunciation_tap_mic">Chạm vào micro để nói nhé!</string>
@@ -385,7 +385,7 @@
     <string name="parent_qr_scan_short">Quét bằng camera điện thoại để xem tiến độ ngoại tuyến.</string>
     <string name="parent_qr_copy_btn">Sao chép báo cáo</string>
     <string name="parent_qr_copied_toast">Đã sao chép báo cáo!</string>
-    <string name="parent_qr_privacy_title">100% an toàn cho bé • Lưu trên máy</string>
+    <string name="parent_qr_privacy_title" formatted="false">100% an toàn cho bé • Lưu trên máy</string>
     <string name="parent_qr_privacy_desc">Không cần tài khoản, không theo dõi. Tiến độ lưu an toàn trên thiết bị.</string>
     <string name="parent_mirror_label">Báo cáo phụ huynh Lumi</string>
 

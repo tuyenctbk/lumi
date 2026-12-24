@@ -183,7 +183,7 @@
     <string name="world_map_choose_compact">PILIH PULAU • %1$s</string>
     <string name="world_map_choose_wide">PILIH PULAU UNTUK BELAJAR %1$s</string>
     <string name="world_map_stars_count">%1$d Bintang</string>
-    <string name="world_map_kid_safe">⭐ 100% Aman</string>
+    <string name="world_map_kid_safe" formatted="false">⭐ 100% Aman</string>
     <string name="world_map_start_lessons">Mulai Pelajaran 🚀</string>
     <string name="world_map_island_mastery">%1$d / %2$d kata dikuasai</string>
     <string name="settings_title">Pengaturan</string>
@@ -229,8 +229,8 @@
     <string name="parent_dashboard_srs_title">Antrean Ulang (SRS)</string>
     <string name="parent_dashboard_srs_desc">Kata yang salah akan muncul lagi hingga dikuasai.</string>
     <string name="parent_dashboard_srs_due">Perlu diulang (%1$d):</string>
-    <string name="parent_dashboard_srs_perfect">🌟 Akurasi 100% sejauh ini!</string>
-    <string name="parent_dashboard_coppa_badge">100% COPPA &amp; GDPR-K • Lokal</string>
+    <string name="parent_dashboard_srs_perfect" formatted="false">🌟 Akurasi 100% sejauh ini!</string>
+    <string name="parent_dashboard_coppa_badge" formatted="false">100% COPPA &amp; GDPR-K • Lokal</string>
     <string name="parent_dashboard_close_preview">Tutup Pratinjau</string>
     <string name="pronunciation_title">Lab Pengucapan</string>
     <string name="pronunciation_tap_mic">Ketuk mikrofon untuk bicara!</string>
@@ -382,7 +382,7 @@
     <string name="parent_qr_scan_short">Pindai dengan kamera HP untuk lihat offline.</string>
     <string name="parent_qr_copy_btn">Salin Laporan</string>
     <string name="parent_qr_copied_toast">Laporan disalin!</string>
-    <string name="parent_qr_privacy_title">100% Aman &amp; Lokal</string>
+    <string name="parent_qr_privacy_title" formatted="false">100% Aman &amp; Lokal</string>
     <string name="parent_qr_privacy_desc">Tanpa akun atau pelacakan. Data tetap di perangkat ini.</string>
     <string name="parent_mirror_label">Laporan Orang Tua Lumi</string>
 

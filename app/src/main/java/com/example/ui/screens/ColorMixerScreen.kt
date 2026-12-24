@@ -55,6 +55,7 @@ import com.example.ui.theme.SleekCoral
 import com.example.ui.theme.SleekGold
 import com.example.ui.viewmodel.LumiViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -69,19 +70,20 @@ fun ColorMixerScreen(
     val isSpeaking by viewModel.isSpeaking.collectAsState()
 
     val colorWords = remember { viewModel.getWordsForCategory(LearningCategory.COLORS) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     var currentRound by remember { mutableIntStateOf(1) }
     val totalRounds = 4
     var correctCount by remember { mutableIntStateOf(0) }
     var isGameOver by remember { mutableStateOf(false) }
 
-    var targetColorItem by remember { mutableStateOf(colorWords.first()) }
+    var targetColorItem by remember { mutableStateOf(colorWords.firstOrNull()) }
     var options by remember { mutableStateOf(colorWords.shuffled()) }
     var paintedColor by remember { mutableStateOf<Color?>(null) }
     var confettiTrigger by remember { mutableStateOf(false) }
 
     fun nextRound() {
-        val target = colorWords.shuffled().first()
+        val target = colorWords.randomOrNull() ?: return
         targetColorItem = target
         options = colorWords.shuffled()
         paintedColor = null
@@ -90,11 +92,18 @@ fun ColorMixerScreen(
 
     LaunchedEffect(currentRound) {
         nextRound()
+        val item = targetColorItem ?: return@LaunchedEffect
         delay(400)
-        val targetWord = targetColorItem.translations[targetLanguage.code] ?: targetColorItem.englishWord
+        val targetWord = item.translations[targetLanguage.code] ?: item.englishWord
         viewModel.speakLumi("Paint the easel $targetWord!")
         delay(1200)
-        viewModel.speakWord(targetColorItem)
+        viewModel.speakWord(item)
+    }
+
+    val activeColorTarget = targetColorItem
+    if (activeColorTarget == null) {
+        LaunchedEffect(Unit) { onBack() }
+        return
     }
 
     BoxWithConstraints(
@@ -163,7 +172,7 @@ fun ColorMixerScreen(
             if (!isGameOver) {
                 Spacer(modifier = Modifier.height(16.dp))
 
-                val targetText = targetColorItem.translations[targetLanguage.code] ?: targetColorItem.englishWord
+                val targetText = activeColorTarget.translations[targetLanguage.code] ?: activeColorTarget.englishWord
                 Surface(
                     shape = RoundedCornerShape(32.dp),
                     color = paintedColor ?: MaterialTheme.colorScheme.surface,
@@ -202,27 +211,28 @@ fun ColorMixerScreen(
                 ) {
                     options.forEach { opt ->
                         val targetWord = opt.translations[targetLanguage.code] ?: opt.englishWord
-                        val isCorrect = opt.id == targetColorItem.id
+                        val isCorrect = opt.id == activeColorTarget.id
 
                         FocusableCard(
                             onClick = {
                                 if (paintedColor == null) {
                                     val chosenColor = Color(opt.colorHex)
                                     paintedColor = chosenColor
-                                    viewModel.onAnswerGiven(targetColorItem.id, isCorrect)
+                                    viewModel.onAnswerGiven(activeColorTarget.id, isCorrect)
                                     if (isCorrect) {
                                         correctCount++
                                         confettiTrigger = true
                                     }
 
-                                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                                    scope.launch {
+                                        delay(2000)
                                         if (currentRound < totalRounds) {
                                             currentRound++
                                         } else {
                                             isGameOver = true
                                             viewModel.onSessionCompleted("color_mixer", totalRounds, correctCount, 30)
                                         }
-                                    }, 2000)
+                                    }
                                 }
                             },
                             shape = RoundedCornerShape(24.dp),
@@ -285,7 +295,7 @@ fun ColorMixerScreen(
                 isSpeaking = isSpeaking,
                 thoughtBubbleEmoji = mascotBubble,
                 size = if (isMobile) 72.dp else 108.dp,
-                onClick = { viewModel.speakWord(targetColorItem) }
+                onClick = { viewModel.speakWord(activeColorTarget) }
             )
         }
 

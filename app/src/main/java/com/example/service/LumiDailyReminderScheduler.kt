@@ -14,6 +14,7 @@ import com.example.LumiApplication
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -24,33 +25,45 @@ import java.util.Locale
  */
 class LumiDailyReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        val pendingResult = goAsync()
         val app = context.applicationContext as? LumiApplication
         val repository = app?.repository
 
         CoroutineScope(Dispatchers.IO).launch {
+            var shouldReschedule = true
             try {
-                val prefs = repository?.getUserPreferencesSnapshot()
-                val profileId = prefs?.activeProfileId ?: com.example.data.db.DEFAULT_PROFILE_ID
-                val profile = repository?.getProfileById(profileId)
-                val langCode = profile?.languageCode ?: prefs?.activeLanguageCode ?: "es"
-                val langName = com.example.model.TargetLanguage.fromCode(langCode).displayName
-                val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-                val todayStat = repository?.getDailyStat(todayKey, profileId)
-                val allStats = repository?.getAllDailyStatsSnapshot(profileId) ?: emptyList()
-                val currentStreak = repository?.calculateConsecutiveStreak(allStats) ?: 0
+                withTimeoutOrNull(8_000L) {
+                    val prefs = repository?.getUserPreferencesSnapshot()
+                    if (prefs?.isNotificationsEnabled == false) {
+                        shouldReschedule = false
+                        LumiDailyReminderScheduler.cancelDailyReminder(context)
+                        return@withTimeoutOrNull
+                    }
+                    val profileId = prefs?.activeProfileId ?: com.example.data.db.DEFAULT_PROFILE_ID
+                    val profile = repository?.getProfileById(profileId)
+                    val langCode = profile?.languageCode ?: prefs?.activeLanguageCode ?: "es"
+                    val langName = com.example.model.TargetLanguage.fromCode(langCode).displayName
+                    val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                    val todayStat = repository?.getDailyStat(todayKey, profileId)
+                    val allStats = repository?.getAllDailyStatsSnapshot(profileId) ?: emptyList()
+                    val currentStreak = repository?.calculateConsecutiveStreak(allStats) ?: 0
 
-                val practicedToday = (todayStat?.wordsPracticed ?: 0) > 0
-                if (!practicedToday) {
-                    LumiDailyReminderScheduler.showDailyStreakReminderNotification(
-                        context = context,
-                        currentStreak = currentStreak,
-                        targetLanguageName = langName
-                    )
+                    val practicedToday = (todayStat?.wordsPracticed ?: 0) > 0
+                    if (!practicedToday) {
+                        LumiDailyReminderScheduler.showDailyStreakReminderNotification(
+                            context = context,
+                            currentStreak = currentStreak,
+                            targetLanguageName = langName
+                        )
+                    }
                 }
-
-                LumiDailyReminderScheduler.scheduleDailyReminder(context)
             } catch (_: Exception) {
                 // Skip notification on transient DB error instead of showing fabricated values
+            } finally {
+                if (shouldReschedule) {
+                    LumiDailyReminderScheduler.scheduleDailyReminder(context)
+                }
+                pendingResult.finish()
             }
         }
     }
@@ -144,7 +157,7 @@ object LumiDailyReminderScheduler {
 
         val pendingIntent = PendingIntent.getActivity(
             context,
-            0,
+            NOTIFICATION_ID,
             tapIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
         )

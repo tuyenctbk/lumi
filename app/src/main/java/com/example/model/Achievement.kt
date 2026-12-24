@@ -22,7 +22,7 @@ object AchievementCatalog {
             iconEmoji = "🌟",
             category = "Words",
             targetGoal = 1,
-            progressExtractor = { mastered, _, _, _ -> mastered.coerceAtLeast(1) }
+            progressExtractor = { mastered, _, _, _ -> mastered }
         ),
         Achievement(
             id = "words_5",
@@ -112,7 +112,7 @@ object AchievementCatalog {
             iconEmoji = "🔎",
             category = "Games",
             targetGoal = 1,
-            progressExtractor = { _, _, _, sessions -> sessions.coerceAtLeast(1) }
+            progressExtractor = { _, _, _, sessions -> sessions }
         )
     )
 }

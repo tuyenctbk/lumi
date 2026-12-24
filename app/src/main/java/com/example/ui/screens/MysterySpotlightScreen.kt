@@ -85,7 +85,7 @@ fun MysterySpotlightScreen(
     var isGameOver by remember { mutableStateOf(false) }
 
     var targetWordItem by remember {
-        mutableStateOf(sessionWords.firstOrNull() ?: allWords.first())
+        mutableStateOf(sessionWords.firstOrNull() ?: allWords.firstOrNull())
     }
     var currentOptions by remember { mutableStateOf(emptyList<VocabularyItem>()) }
     var selectedOptionId by remember { mutableStateOf<String?>(null) }
@@ -93,7 +93,7 @@ fun MysterySpotlightScreen(
     var confettiTrigger by remember { mutableStateOf(false) }
 
     fun setupNewRound(roundIndex: Int) {
-        val target = sessionWords.getOrElse(roundIndex - 1) { allWords.random() }
+        val target = sessionWords.getOrNull(roundIndex - 1) ?: allWords.randomOrNull() ?: return
         targetWordItem = target
         val distractors = allWords.filter { it.id != target.id }.shuffled().take(2)
         currentOptions = (distractors + target).shuffled()
@@ -102,10 +102,19 @@ fun MysterySpotlightScreen(
         confettiTrigger = false
     }
 
-    LaunchedEffect(currentRound) {
-        setupNewRound(currentRound)
-        delay(400)
-        viewModel.speakPromptThenWord("Can you spot", targetWordItem, MascotMood.HAPPY)
+    LaunchedEffect(currentRound, targetLanguage) {
+        if (!isGameOver) {
+            setupNewRound(currentRound)
+            val current = targetWordItem ?: return@LaunchedEffect
+            delay(400)
+            viewModel.speakPromptThenWord("Can you spot", current, MascotMood.HAPPY)
+        }
+    }
+
+    val activeTarget = targetWordItem
+    if (activeTarget == null) {
+        LaunchedEffect(Unit) { onBack() }
+        return
     }
 
     val coroutineScope = rememberCoroutineScope()
@@ -183,7 +192,7 @@ fun MysterySpotlightScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     FocusableCard(
-                        onClick = { viewModel.speakWord(targetWordItem) },
+                        onClick = { viewModel.speakWord(activeTarget) },
                         shape = RoundedCornerShape(14.dp),
                         backgroundColor = SleekGold,
                         unfocusedBorderColor = SleekGoldDark,
@@ -243,7 +252,7 @@ fun MysterySpotlightScreen(
 
             if (!isGameOver) {
                 // Prompt Bar
-                val targetText = targetWordItem.translations[targetLanguage.code] ?: targetWordItem.englishWord
+                val targetText = activeTarget.translations[targetLanguage.code] ?: activeTarget.englishWord
                 Surface(
                     shape = RoundedCornerShape(22.dp),
                     color = MaterialTheme.colorScheme.surface,
@@ -277,7 +286,7 @@ fun MysterySpotlightScreen(
                 ) {
                     currentOptions.forEach { opt ->
                         val isSelected = selectedOptionId == opt.id
-                        val isCorrect = opt.id == targetWordItem.id
+                        val isCorrect = opt.id == activeTarget.id
 
                         SpotlightOptionCard(
                             item = opt,
@@ -290,8 +299,8 @@ fun MysterySpotlightScreen(
                                 if (!isAnswerRevealed) {
                                     selectedOptionId = opt.id
                                     isAnswerRevealed = true
-                                    val correct = opt.id == targetWordItem.id
-                                    viewModel.onAnswerGiven(targetWordItem.id, correct)
+                                    val correct = opt.id == activeTarget.id
+                                    viewModel.onAnswerGiven(activeTarget.id, correct)
                                     if (correct) {
                                         correctCount++
                                         confettiTrigger = true
@@ -338,7 +347,7 @@ fun MysterySpotlightScreen(
                 isSpeaking = isSpeaking,
                 thoughtBubbleEmoji = mascotBubble,
                 size = if (isMobile) 75.dp else 110.dp,
-                onClick = { viewModel.speakWord(targetWordItem) }
+                onClick = { viewModel.speakWord(activeTarget) }
             )
         }
 

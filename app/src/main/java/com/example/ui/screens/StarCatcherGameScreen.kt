@@ -143,19 +143,30 @@ fun StarCatcherGameScreen(
     var isGameOver by remember { mutableStateOf(false) }
     var showConfetti by remember { mutableStateOf(false) }
 
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        viewModel.setGameActive(true)
+        onDispose { viewModel.setGameActive(false) }
+    }
+
     var currentTarget by remember {
-        mutableStateOf(sessionWords.firstOrNull() ?: allWords.first())
+        mutableStateOf(sessionWords.firstOrNull() ?: allWords.firstOrNull())
     }
     var options by remember { mutableStateOf(listOf<VocabularyItem>()) }
     var selectedWordId by remember { mutableStateOf<String?>(null) }
     var isAnswerEvaluated by remember { mutableStateOf(false) }
 
-    val targetWordTranslation = remember(currentTarget, targetLanguage) {
-        currentTarget.translations[targetLanguage.code] ?: currentTarget.englishWord
+    val activeTarget = currentTarget
+    if (activeTarget == null) {
+        LaunchedEffect(Unit) { onBack() }
+        return
+    }
+
+    val targetWordTranslation = remember(activeTarget, targetLanguage) {
+        activeTarget.translations[targetLanguage.code] ?: activeTarget.englishWord
     }
 
     fun setupRound(roundIndex: Int) {
-        val target = sessionWords.getOrNull(roundIndex - 1) ?: allWords.random()
+        val target = sessionWords.getOrNull(roundIndex - 1) ?: allWords.randomOrNull() ?: return
         currentTarget = target
         val distractors = allWords.filter { it.id != target.id }.shuffled().take(3)
         options = (distractors + target).shuffled()
@@ -174,12 +185,13 @@ fun StarCatcherGameScreen(
     val coroutineScope = rememberCoroutineScope()
 
     fun handleSelection(item: VocabularyItem) {
+        val target = currentTarget ?: return
         if (isAnswerEvaluated || isGameOver) return
         selectedWordId = item.id
         isAnswerEvaluated = true
 
-        val isCorrect = item.id == currentTarget.id
-        viewModel.onAnswerGiven(currentTarget.id, isCorrect)
+        val isCorrect = item.id == target.id
+        viewModel.onAnswerGiven(target.id, isCorrect)
 
         if (isCorrect) {
             score++
@@ -326,7 +338,7 @@ fun StarCatcherGameScreen(
                             isSpeaking = isSpeaking,
                             size = 72.dp,
                             onClick = {
-                                viewModel.speakWord(currentTarget)
+                                viewModel.speakWord(activeTarget)
                             }
                         )
 
@@ -349,7 +361,7 @@ fun StarCatcherGameScreen(
                                     color = SleekGold
                                 )
                                 IconButton(
-                                    onClick = { viewModel.speakWord(currentTarget) },
+                                    onClick = { viewModel.speakWord(activeTarget) },
                                     modifier = Modifier
                                         .background(SleekOcean.copy(alpha = 0.15f), CircleShape)
                                         .testTag("star_catcher_speak_button")
@@ -390,7 +402,7 @@ fun StarCatcherGameScreen(
                             ) {
                                 for (item in rowItems) {
                                     val isSelected = selectedWordId == item.id
-                                    val isCorrectTarget = item.id == currentTarget.id
+                                    val isCorrectTarget = item.id == activeTarget.id
                                     val cardTranslation = item.translations[targetLanguage.code] ?: item.englishWord
 
                                     val cardColor = when {

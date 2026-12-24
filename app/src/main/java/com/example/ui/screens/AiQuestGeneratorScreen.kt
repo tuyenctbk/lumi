@@ -144,6 +144,16 @@ fun AiQuestGeneratorScreen(
         viewModel.speakLumi("Type any topic to create a multilingual Quest!", MascotMood.HAPPY)
     }
 
+    LaunchedEffect(targetLanguage, generatedWords) {
+        if (isQuizMode) {
+            quizIndex = 0
+            quizCorrectCount = 0
+            selectedOption = null
+            isAnswered = false
+            quizFinished = false
+        }
+    }
+
     val quizQuestions = remember(generatedWords, targetLanguage, quizRoundSeed) {
         if (generatedWords.size < 2) emptyList()
         else generatedWords.shuffled().map { target ->
@@ -392,16 +402,20 @@ fun AiQuestGeneratorScreen(
                 // Generate Button
                 Button(
                     onClick = {
-                        if (topicInput.isNotBlank() && !isLoading) {
+                        val requestedTopic = topicInput.trim()
+                        if (requestedTopic.isNotBlank() && !isLoading) {
                             isLoading = true
                             soundManager.playPop()
                             scope.launch {
-                                val items = openApiRepo.generateCustomAiLesson(topicInput)
-                                activePackTopic = topicInput.trim()
-                                generatedWords = items
-                                isLoading = false
-                                soundManager.playPositiveAnswerChime()
-                                viewModel.speakLumi("Generated ${items.size} words for $topicInput!", MascotMood.CELEBRATING)
+                                try {
+                                    val items = openApiRepo.generateCustomAiLesson(requestedTopic)
+                                    activePackTopic = requestedTopic
+                                    generatedWords = items
+                                    soundManager.playPositiveAnswerChime()
+                                    viewModel.speakLumi("Generated ${items.size} words for $requestedTopic!", MascotMood.CELEBRATING)
+                                } finally {
+                                    isLoading = false
+                                }
                             }
                         }
                     },

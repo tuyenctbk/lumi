@@ -116,7 +116,7 @@ fun PronunciationPracticeScreen(
         viewModel.currentCategoryWords.shuffled().take(5)
     }
 
-    var currentIndex by remember { mutableIntStateOf(0) }
+    var currentIndex by remember(activeCategory, targetLanguage) { mutableIntStateOf(0) }
     val currentItem = practiceItems.getOrNull(currentIndex) ?: practiceItems.firstOrNull()
     val targetTranslation: String = currentItem?.translations?.get(targetLanguage.code)
         ?: currentItem?.englishWord
@@ -132,16 +132,29 @@ fun PronunciationPracticeScreen(
     }
 
     // Speech recognition states
-    var isListening by remember { mutableStateOf(false) }
-    var spokenText by remember { mutableStateOf("") }
-    var isCorrect by remember { mutableStateOf<Boolean?>(null) }
-    var score by remember { mutableIntStateOf(0) }
+    var isListening by remember(activeCategory, targetLanguage) { mutableStateOf(false) }
+    var spokenText by remember(activeCategory, targetLanguage) { mutableStateOf("") }
+    var isCorrect by remember(activeCategory, targetLanguage) { mutableStateOf<Boolean?>(null) }
+    var score by remember(activeCategory, targetLanguage) { mutableIntStateOf(0) }
 
-    // Microphone Permission Check
+    // Microphone Permission Check (re-checked on ON_RESUME after returning from system settings)
     var hasMicPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         )
+    }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                hasMicPermission = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.RECORD_AUDIO
+                ) == PackageManager.PERMISSION_GRANTED
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -177,6 +190,14 @@ fun PronunciationPracticeScreen(
             return
         }
 
+        if (isListening) {
+            try { speechRecognizer.cancel() } catch (_: Exception) {}
+            isListening = false
+            return
+        }
+
+        val capturedItem = currentItem
+        val capturedTarget = targetTranslation
         spokenText = "Listening..."
         isListening = true
         isCorrect = null
@@ -184,7 +205,7 @@ fun PronunciationPracticeScreen(
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, targetLanguage.code)
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Say $targetTranslation")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Say $capturedTarget")
         }
 
         speechRecognizer.setRecognitionListener(object : RecognitionListener {
@@ -201,16 +222,20 @@ fun PronunciationPracticeScreen(
 
             override fun onResults(results: Bundle?) {
                 isListening = false
+                // Ignore stale recognition callback if user already advanced to another word
+                if (currentItem?.id != capturedItem?.id) return
                 val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                val heard = matches?.firstOrNull() ?: ""
+                val heard = matches?.firstOrNull()?.trim() ?: ""
                 spokenText = heard
 
-                val matched = heard.equals(targetTranslation, ignoreCase = true) ||
-                        heard.contains(targetTranslation, ignoreCase = true) ||
-                        targetTranslation.contains(heard, ignoreCase = true)
+                val matched = heard.isNotBlank() && (
+                    heard.equals(capturedTarget, ignoreCase = true) ||
+                        heard.contains(capturedTarget, ignoreCase = true) ||
+                        capturedTarget.contains(heard, ignoreCase = true)
+                )
 
                 isCorrect = matched
-                currentItem?.let { item ->
+                capturedItem?.let { item ->
                     viewModel.onAnswerGiven(item.id, matched)
                 }
 
@@ -485,6 +510,10 @@ fun PronunciationPracticeScreen(
             // Next Word or Finish
             Button(
                 onClick = {
+                    if (isListening) {
+                        try { speechRecognizer?.cancel() } catch (_: Exception) {}
+                        isListening = false
+                    }
                     if (currentIndex < practiceItems.lastIndex) {
                         currentIndex++
                         spokenText = ""

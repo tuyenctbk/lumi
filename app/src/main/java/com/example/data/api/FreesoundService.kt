@@ -72,6 +72,8 @@ class FreesoundRepository(
                 if (!previewUrl.isNullOrBlank()) {
                     return@withContext previewUrl
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.w("FreesoundRepo", "Freesound API search failed, falling back to curated library", e)
             }

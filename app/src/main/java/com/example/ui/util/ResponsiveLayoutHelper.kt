@@ -163,9 +163,9 @@ private fun deriveLayoutProfile(
 ): AdaptiveLayoutProfile {
     val formFactor = when {
         isTvHardware -> DeviceFormFactor.ANDROID_TV
+        heightClass == WindowHeightSizeClass.Compact -> DeviceFormFactor.MOBILE_LANDSCAPE
         widthClass == WindowWidthSizeClass.Expanded && screenWidthDp >= 1000 -> DeviceFormFactor.TABLET_EXPANDED
         widthClass == WindowWidthSizeClass.Expanded || widthClass == WindowWidthSizeClass.Medium -> DeviceFormFactor.TABLET_PORTRAIT
-        heightClass == WindowHeightSizeClass.Compact -> DeviceFormFactor.MOBILE_LANDSCAPE
         else -> DeviceFormFactor.MOBILE_PORTRAIT
     }
 

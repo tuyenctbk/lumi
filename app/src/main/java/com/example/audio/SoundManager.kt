@@ -9,6 +9,8 @@ import android.net.Uri
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.sin
@@ -20,9 +22,10 @@ import kotlin.math.sin
  * or gets an answer correct to reinforce engagement.
  * Also manages real-world sound effects (animals, vehicles, nature) via MediaPlayer / Freesound.
  */
-class SoundManager private constructor(private val context: Context) {
+class SoundManager private constructor(context: Context) {
 
-    private val scope = CoroutineScope(Dispatchers.Default)
+    private val appContext: Context = context.applicationContext
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var activeMediaPlayer: MediaPlayer? = null
 
     @Volatile
@@ -139,24 +142,29 @@ class SoundManager private constructor(private val context: Context) {
                             .setUsage(AudioAttributes.USAGE_GAME)
                             .build()
                     )
-                    setDataSource(context, Uri.parse(url))
+                    setDataSource(appContext, Uri.parse(url))
                     setOnPreparedListener { mp ->
-                        mp.start()
+                        if (activeMediaPlayer === mp) {
+                            mp.start()
+                        } else {
+                            try { mp.release() } catch (_: Exception) {}
+                        }
                     }
                     setOnCompletionListener { mp ->
-                        mp.release()
-                        if (activeMediaPlayer == mp) {
+                        if (activeMediaPlayer === mp) {
                             activeMediaPlayer = null
                         }
+                        try { mp.release() } catch (_: Exception) {}
                         onCompletion?.invoke()
                     }
                     setOnErrorListener { mp, what, extra ->
                         Log.w(TAG, "MediaPlayer error: what=$what extra=$extra")
-                        mp.release()
-                        if (activeMediaPlayer == mp) {
+                        if (activeMediaPlayer === mp) {
                             activeMediaPlayer = null
                         }
-                        false
+                        try { mp.release() } catch (_: Exception) {}
+                        onCompletion?.invoke()
+                        true
                     }
                     prepareAsync()
                 }
@@ -169,13 +177,16 @@ class SoundManager private constructor(private val context: Context) {
     }
 
     fun stopActiveSound() {
-        try {
-            activeMediaPlayer?.let {
-                if (it.isPlaying) it.stop()
-                it.release()
-            }
-        } catch (_: Exception) {}
+        val player = activeMediaPlayer
         activeMediaPlayer = null
+        if (player != null) {
+            try {
+                if (player.isPlaying) player.stop()
+            } catch (_: Exception) {
+            } finally {
+                try { player.release() } catch (_: Exception) {}
+            }
+        }
     }
 
     private data class Tone(val freq: Double, val durationMs: Int, val volume: Float = 0.5f)
@@ -201,8 +212,9 @@ class SoundManager private constructor(private val context: Context) {
             }
         }
 
+        var audioTrack: AudioTrack? = null
         try {
-            val audioTrack = AudioTrack.Builder()
+            audioTrack = AudioTrack.Builder()
                 .setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_GAME)
@@ -222,10 +234,13 @@ class SoundManager private constructor(private val context: Context) {
 
             audioTrack.write(buffer, 0, buffer.size)
             audioTrack.play()
-            Thread.sleep(totalMs.toLong() + 30)
-            audioTrack.release()
+            delay(totalMs.toLong() + 30)
         } catch (e: Exception) {
             Log.w(TAG, "AudioTrack synthesis error", e)
+        } finally {
+            try {
+                audioTrack?.release()
+            } catch (_: Exception) {}
         }
     }
 }

@@ -3,6 +3,7 @@ package com.example.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.data.db.DEFAULT_PROFILE_ID
 import com.example.data.db.WordProgressEntity
 import com.example.data.repository.VocabularyRepository
 import com.example.model.LearningCategory
@@ -44,12 +45,16 @@ data class SrsWordStat(
  */
 class SrsViewModel(
     private val repository: VocabularyRepository,
-    private val targetLanguageFlow: StateFlow<TargetLanguage>
+    private val targetLanguageFlow: StateFlow<TargetLanguage>,
+    private val activeProfileIdFlow: StateFlow<String> = MutableStateFlow(DEFAULT_PROFILE_ID)
 ) : ViewModel() {
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    val wordProgressList: StateFlow<List<WordProgressEntity>> = targetLanguageFlow
-        .flatMapLatest { lang -> repository.getWordProgressStream(lang.code) }
+    val wordProgressList: StateFlow<List<WordProgressEntity>> = combine(
+        targetLanguageFlow,
+        activeProfileIdFlow
+    ) { lang, pid -> lang.code to pid }
+        .flatMapLatest { (langCode, pid) -> repository.getWordProgressStream(langCode, pid) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     /**
@@ -87,7 +92,7 @@ class SrsViewModel(
             val decayFactor = exp(-0.08 * daysOverdue).toFloat()
             val finalRetention = if (attempts == 0) 0.5f else (rawRate * decayFactor).coerceIn(0.05f, 1.0f)
 
-            val isDue = prog == null || prog.nextReviewAt <= now || (!prog.isMastered && errors > 0)
+            val isDue = prog != null && prog.nextReviewAt <= now
             val targetTranslation = item.translations[lang.code] ?: item.englishWord
 
             SrsWordStat(
@@ -170,18 +175,21 @@ class SrsViewModel(
      * Records an SRS review attempt.
      */
     fun recordReview(wordId: String, isCorrect: Boolean) {
+        val pid = activeProfileIdFlow.value
+        val langCode = targetLanguageFlow.value.code
         viewModelScope.launch {
-            repository.recordAnswer(wordId, targetLanguageFlow.value.code, isCorrect)
+            repository.recordAnswer(wordId, langCode, isCorrect, pid)
         }
     }
 
     class Factory(
         private val repository: VocabularyRepository,
-        private val targetLanguageFlow: StateFlow<TargetLanguage>
+        private val targetLanguageFlow: StateFlow<TargetLanguage>,
+        private val activeProfileIdFlow: StateFlow<String> = MutableStateFlow(DEFAULT_PROFILE_ID)
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return SrsViewModel(repository, targetLanguageFlow) as T
+            return SrsViewModel(repository, targetLanguageFlow, activeProfileIdFlow) as T
         }
     }
 }
