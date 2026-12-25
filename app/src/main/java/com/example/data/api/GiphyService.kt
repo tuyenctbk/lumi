@@ -3,7 +3,6 @@ package com.example.data.api
 import android.util.Log
 import com.example.BuildConfig
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -30,9 +29,7 @@ class GiphyRepository(
         .readTimeout(8, TimeUnit.SECONDS)
         .build()
 ) {
-    private val moshi = Moshi.Builder()
-        .addLast(KotlinJsonAdapterFactory())
-        .build()
+    private val moshi = Moshi.Builder().build()
 
     private val api: GiphyApi by lazy {
         Retrofit.Builder()

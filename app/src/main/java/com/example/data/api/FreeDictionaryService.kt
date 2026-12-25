@@ -1,8 +1,8 @@
 package com.example.data.api
 
 import android.util.Log
+import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -14,21 +14,25 @@ import retrofit2.http.Query
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
+@JsonClass(generateAdapter = true)
 data class DictionaryPhonetic(
     val text: String? = null,
     val audio: String? = null
 )
 
+@JsonClass(generateAdapter = true)
 data class DictionaryDefinition(
     val definition: String? = null,
     val example: String? = null
 )
 
+@JsonClass(generateAdapter = true)
 data class DictionaryMeaning(
     val partOfSpeech: String? = null,
     val definitions: List<DictionaryDefinition>? = null
 )
 
+@JsonClass(generateAdapter = true)
 data class DictionaryEntry(
     val word: String,
     val phonetic: String? = null,
@@ -36,21 +40,25 @@ data class DictionaryEntry(
     val meanings: List<DictionaryMeaning>? = null
 )
 
+@JsonClass(generateAdapter = true)
 data class TatoebaAudioInfo(
     val url: String? = null
 )
 
+@JsonClass(generateAdapter = true)
 data class TatoebaTranslationItem(
     val text: String? = null,
     val lang: String? = null
 )
 
+@JsonClass(generateAdapter = true)
 data class TatoebaSentence(
     val text: String? = null,
     val translations: List<List<TatoebaTranslationItem>>? = null,
     val audios: List<List<TatoebaAudioInfo>>? = null
 )
 
+@JsonClass(generateAdapter = true)
 data class TatoebaSearchResponse(
     val results: List<TatoebaSentence>? = null
 )
@@ -93,9 +101,7 @@ class FreeDictionaryRepository(
         .readTimeout(8, TimeUnit.SECONDS)
         .build()
 ) {
-    private val moshi = Moshi.Builder()
-        .addLast(KotlinJsonAdapterFactory())
-        .build()
+    private val moshi = Moshi.Builder().build()
 
     private val dictionaryApi: FreeDictionaryApi by lazy {
         Retrofit.Builder()

@@ -90,22 +90,30 @@ val LocalAdaptiveLayout = compositionLocalOf<AdaptiveLayoutProfile> {
     )
 }
 
+@Volatile
+private var cachedIsTvDevice: Boolean? = null
+
 /**
  * Detects if the current environment is an Android TV device based on
  * PackageManager Leanback feature, UiModeManager, or TV configuration flag.
+ * Cached process-wide to avoid repeated synchronous PackageManager Binder IPCs per card.
  */
 fun isAndroidTvDevice(context: Context): Boolean {
-    val pm = context.packageManager
+    cachedIsTvDevice?.let { return it }
+    val appCtx = context.applicationContext ?: context
+    val pm = appCtx.packageManager
     val isLeanback = pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
     val isTelevisionFeature = pm.hasSystemFeature("android.hardware.type.television")
 
-    val uiModeManager = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
+    val uiModeManager = appCtx.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
     val isUiModeTv = uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
 
-    val config = context.resources.configuration
+    val config = appCtx.resources.configuration
     val isConfigTv = (config.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
 
-    return isLeanback || isTelevisionFeature || isUiModeTv || isConfigTv
+    return (isLeanback || isTelevisionFeature || isUiModeTv || isConfigTv).also {
+        cachedIsTvDevice = it
+    }
 }
 
 /**

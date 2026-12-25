@@ -1512,19 +1512,16 @@ class VocabularyRepository(
             }
         }
 
-        // Seed Structured Lessons for each category and language
+        // Seed Structured Lessons for each category and language (single count check instead of 405 queries per launch)
         val languages = listOf("es", "fr", "de", "it", "ja", "ko", "zh", "en", "vi")
-        val lessonEntities = mutableListOf<Lesson>()
-        for (category in LearningCategory.entries) {
-            for (lang in languages) {
-                val stage1Id = "lesson_${category.id}_${lang}_stage1"
-                val stage2Id = "lesson_${category.id}_${lang}_stage2"
-                val stage3Id = "lesson_${category.id}_${lang}_stage3"
-
-                if (dao.getLessonById(stage1Id) == null) {
+        val expectedLessonCount = LearningCategory.entries.size * languages.size * 3
+        if (dao.getTotalLessonCount() < expectedLessonCount) {
+            val lessonEntities = mutableListOf<Lesson>()
+            for (category in LearningCategory.entries) {
+                for (lang in languages) {
                     lessonEntities.add(
                         Lesson(
-                            id = stage1Id,
+                            id = "lesson_${category.id}_${lang}_stage1",
                             title = "${category.title}: Stage 1 (Beginner)",
                             category = category.id,
                             languageCode = lang,
@@ -1534,11 +1531,9 @@ class VocabularyRepository(
                             score = 0
                         )
                     )
-                }
-                if (dao.getLessonById(stage2Id) == null) {
                     lessonEntities.add(
                         Lesson(
-                            id = stage2Id,
+                            id = "lesson_${category.id}_${lang}_stage2",
                             title = "${category.title}: Stage 2 (Explorer)",
                             category = category.id,
                             languageCode = lang,
@@ -1548,11 +1543,9 @@ class VocabularyRepository(
                             score = 0
                         )
                     )
-                }
-                if (dao.getLessonById(stage3Id) == null) {
                     lessonEntities.add(
                         Lesson(
-                            id = stage3Id,
+                            id = "lesson_${category.id}_${lang}_stage3",
                             title = "${category.title}: Stage 3 (Master)",
                             category = category.id,
                             languageCode = lang,
@@ -1564,9 +1557,9 @@ class VocabularyRepository(
                     )
                 }
             }
-        }
-        if (lessonEntities.isNotEmpty()) {
-            dao.insertLessons(lessonEntities)
+            if (lessonEntities.isNotEmpty()) {
+                dao.insertLessonsIfAbsent(lessonEntities)
+            }
         }
     }
 

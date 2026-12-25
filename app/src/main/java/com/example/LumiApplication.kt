@@ -51,8 +51,10 @@ class LumiApplication : Application() {
         freeDictionaryRepository = FreeDictionaryRepository()
 
         // Asynchronously seed initial vocabulary into Room DB and reconcile notification schedules
+        // after the initial UI frame so slow-eMMC TV boxes don't contend on DB/disk during splash inflation
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
             try {
+                kotlinx.coroutines.delay(500L)
                 repository.seedInitialDataIfNeeded()
                 val prefs = repository.getUserPreferencesSnapshot()
                 val notificationsEnabled = prefs?.isNotificationsEnabled ?: true

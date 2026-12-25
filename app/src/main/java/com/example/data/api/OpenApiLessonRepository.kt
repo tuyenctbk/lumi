@@ -3,8 +3,8 @@ package com.example.data.api
 import android.util.Log
 import com.example.model.LearningCategory
 import com.example.model.VocabularyItem
+import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -17,6 +17,7 @@ import retrofit2.http.GET
 import retrofit2.http.Query
 import java.util.concurrent.TimeUnit
 
+@JsonClass(generateAdapter = true)
 data class DatamuseWord(
     val word: String,
     val score: Int? = null
@@ -30,26 +31,31 @@ interface DatamuseApi {
     ): List<DatamuseWord>
 }
 
+@JsonClass(generateAdapter = true)
 data class WikidataSearchItem(
     val id: String? = null,
     val label: String? = null,
     val description: String? = null
 )
 
+@JsonClass(generateAdapter = true)
 data class WikidataSearchResponse(
     val search: List<WikidataSearchItem>? = null
 )
 
+@JsonClass(generateAdapter = true)
 data class WikidataLabelValue(
     val language: String? = null,
     val value: String? = null
 )
 
+@JsonClass(generateAdapter = true)
 data class WikidataEntity(
     val id: String? = null,
     val labels: Map<String, WikidataLabelValue>? = null
 )
 
+@JsonClass(generateAdapter = true)
 data class WikidataEntitiesResponse(
     val entities: Map<String, WikidataEntity>? = null
 )
@@ -86,9 +92,7 @@ class OpenApiLessonRepository(
         }
         .build()
 ) {
-    private val moshi = Moshi.Builder()
-        .addLast(KotlinJsonAdapterFactory())
-        .build()
+    private val moshi = Moshi.Builder().build()
 
     private val datamuseApi: DatamuseApi by lazy {
         Retrofit.Builder()

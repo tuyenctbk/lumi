@@ -282,11 +282,10 @@ fun LumiApp(
         }
     }
 
-    SharedTransitionLayout {
-        androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize()) {
-            val startRoute = "splash"
+    androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize()) {
+        val startRoute = "splash"
 
-            NavHost(
+        NavHost(
                 navController = navController,
                 startDestination = startRoute,
                 enterTransition = { fadeIn(tween(260)) + scaleIn(initialScale = 0.96f, animationSpec = tween(260)) },
@@ -356,8 +355,7 @@ fun LumiApp(
                             navController.navigate("category/${category.id}")
                         },
                         onBack = { navController.popBackStack() },
-                        animatedVisibilityScope = this,
-                        sharedTransitionScope = this@SharedTransitionLayout
+                        animatedVisibilityScope = this
                     )
                 }
 
@@ -389,8 +387,7 @@ fun LumiApp(
                             viewModel.setActiveCategory(category)
                             navController.navigate("game/quiz")
                         },
-                        animatedVisibilityScope = this,
-                        sharedTransitionScope = this@SharedTransitionLayout
+                        animatedVisibilityScope = this
                     )
                 }
 
@@ -727,8 +724,7 @@ fun LumiApp(
                         navController.navigate("category/${category.id}")
                     },
                     onBack = { navController.popBackStack() },
-                    animatedVisibilityScope = this,
-                    sharedTransitionScope = this@SharedTransitionLayout
+                    animatedVisibilityScope = this
                 )
             }
 
@@ -820,7 +816,6 @@ fun LumiApp(
             modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter)
         )
     }
-}
 
     // Global Language Picker Dialog
     if (showLanguagePicker) {

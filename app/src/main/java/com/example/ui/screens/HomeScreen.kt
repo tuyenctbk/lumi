@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -323,10 +324,8 @@ fun HomeScreen(
         ) {
             val isMobile = maxWidth < 600.dp
             val context = LocalContext.current
-            val isTv = remember {
-                context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) ||
-                    (context.resources.configuration.uiMode.and(android.content.res.Configuration.UI_MODE_TYPE_MASK)) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
-                    maxWidth >= 840.dp
+            val isTv = remember(context, maxWidth) {
+                com.example.ui.util.isAndroidTvDevice(context) || maxWidth >= 840.dp
             }
 
             val initialFocusRequester = remember { FocusRequester() }
@@ -340,164 +339,99 @@ fun HomeScreen(
                 }
             }
 
-            Column(
+            val horizontalPad = if (isMobile) 14.dp else 24.dp
+
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 1120.dp)
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = if (isMobile) 96.dp else 136.dp)
+                    .navigationBarsPadding(),
+                contentPadding = PaddingValues(bottom = if (isMobile) 96.dp else 136.dp)
             ) {
-                // Lean-back TV & Mobile Top Bar
-                TopBarHeader(
-                    targetLanguage = targetLanguage,
-                    points = points,
-                    streakDays = streakDays,
-                    onOpenLanguagePicker = onOpenLanguagePicker,
-                    onNavigateParentHub = onNavigateParentHub,
-                    onNavigateSettings = { onNavigateGame("settings") }
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Clean Single Welcome + Today's Goal + Collapsible Daily Quests Card
-                val horizontalPad = if (isMobile) 14.dp else 24.dp
-
-                MinimalWelcomeProgressCard(
-                    childName = childName,
-                    childAvatar = childAvatar,
-                    todayLessons = todayLessonsCompleted,
-                    todayWords = todayWordsPracticed,
-                    claimedIds = claimedDailyQuestIds,
-                    onEditProfile = { showKidProfileDialog = true },
-                    onClaimQuest = { questId, bonusStars ->
-                        viewModel.claimDailyQuestReward(questId, bonusStars)
-                    },
-                    onViewAnalytics = { onNavigateGame("analytics") },
-                    modifier = Modifier.padding(horizontal = horizontalPad, vertical = 4.dp)
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Clean 3-Shortcut Strip (Map, My Words/Favorites/Flashcards, Stickers)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = horizontalPad),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    QuickNavPill(
-                        emoji = "🗺️",
-                        label = stringResource(R.string.home_quick_world_map),
-                        focusColor = SleekOcean,
-                        testTag = "home_quick_world_map",
-                        modifier = Modifier.weight(1f),
-                        onClick = onNavigateWorldMap
+                item(key = "top_bar") {
+                    // Lean-back TV & Mobile Top Bar
+                    TopBarHeader(
+                        targetLanguage = targetLanguage,
+                        points = points,
+                        streakDays = streakDays,
+                        onOpenLanguagePicker = onOpenLanguagePicker,
+                        onNavigateParentHub = onNavigateParentHub,
+                        onNavigateSettings = { onNavigateGame("settings") }
                     )
-                    QuickNavPill(
-                        emoji = if (favoriteWordIds.isNotEmpty()) "❤️" else "📖",
-                        label = stringResource(R.string.home_quick_my_words),
-                        focusColor = SleekPurple,
-                        testTag = "home_quick_word_library",
-                        modifier = Modifier.weight(1f),
-                        onClick = { onNavigateGame("word_library") }
-                    )
-                    QuickNavPill(
-                        emoji = "🎨",
-                        label = stringResource(R.string.home_quick_stickers),
-                        focusColor = SleekCoral,
-                        testTag = "home_quick_sticker_book",
-                        modifier = Modifier.weight(1f),
-                        onClick = { onNavigateGame("sticker_book") }
-                    )
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                item(key = "welcome_card") {
+                    MinimalWelcomeProgressCard(
+                        childName = childName,
+                        childAvatar = childAvatar,
+                        todayLessons = todayLessonsCompleted,
+                        todayWords = todayWordsPracticed,
+                        claimedIds = claimedDailyQuestIds,
+                        onEditProfile = { showKidProfileDialog = true },
+                        onClaimQuest = { questId, bonusStars ->
+                            viewModel.claimDailyQuestReward(questId, bonusStars)
+                        },
+                        onViewAnalytics = { onNavigateGame("analytics") },
+                        modifier = Modifier.padding(horizontal = horizontalPad, vertical = 4.dp)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
 
-                // Daily SM-2 Smart Review Deck Banner
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = horizontalPad, vertical = 4.dp)
-                ) {
-                    val hasDue = dueReviewWords.isNotEmpty()
-                    FocusableCard(
-                        onClick = { onNavigateGame("smart_review") },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(22.dp),
-                        backgroundColor = if (hasDue) SleekEmerald.copy(alpha = 0.14f) else colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        unfocusedBorderColor = if (hasDue) SleekEmerald.copy(alpha = 0.7f) else colorScheme.outline.copy(alpha = 0.6f),
-                        focusedBorderColor = SleekOcean,
-                        testTag = "smart_review_home_banner"
+                item(key = "quick_nav_strip") {
+                    // Clean 3-Shortcut Strip (Map, My Words/Favorites/Flashcards, Stickers)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = horizontalPad),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("🧠", fontSize = 24.sp)
-                                Column {
-                                    Text(
-                                        text = if (hasDue) {
-                                            stringResource(R.string.home_smart_review_due, dueReviewWords.size)
-                                        } else {
-                                            stringResource(R.string.home_smart_review_fresh)
-                                        },
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 14.sp,
-                                        color = colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.home_smart_review_desc),
-                                        fontSize = 12.sp,
-                                        color = SleekEmerald,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = SleekEmerald
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.home_smart_review_cta),
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                )
-                            }
-                        }
+                        QuickNavPill(
+                            emoji = "🗺️",
+                            label = stringResource(R.string.home_quick_world_map),
+                            focusColor = SleekOcean,
+                            testTag = "home_quick_world_map",
+                            modifier = Modifier.weight(1f),
+                            onClick = onNavigateWorldMap
+                        )
+                        QuickNavPill(
+                            emoji = if (favoriteWordIds.isNotEmpty()) "❤️" else "📖",
+                            label = stringResource(R.string.home_quick_my_words),
+                            focusColor = SleekPurple,
+                            testTag = "home_quick_word_library",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onNavigateGame("word_library") }
+                        )
+                        QuickNavPill(
+                            emoji = "🎨",
+                            label = stringResource(R.string.home_quick_stickers),
+                            focusColor = SleekCoral,
+                            testTag = "home_quick_sticker_book",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onNavigateGame("sticker_book") }
+                        )
                     }
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
-
-                // Review Mistakes Quick Banner (Dark-Mode Safe)
-                if (missedWords.isNotEmpty()) {
+                item(key = "smart_review_banner") {
+                    // Daily SM-2 Smart Review Deck Banner
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = horizontalPad, vertical = 6.dp)
+                            .padding(horizontal = horizontalPad, vertical = 4.dp)
                     ) {
+                        val hasDue = dueReviewWords.isNotEmpty()
                         FocusableCard(
-                            onClick = { onNavigateGame("review_mistakes") },
+                            onClick = { onNavigateGame("smart_review") },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(22.dp),
-                            backgroundColor = SleekCoral.copy(alpha = 0.14f),
-                            unfocusedBorderColor = SleekCoral.copy(alpha = 0.65f),
+                            backgroundColor = if (hasDue) SleekEmerald.copy(alpha = 0.14f) else colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            unfocusedBorderColor = if (hasDue) SleekEmerald.copy(alpha = 0.7f) else colorScheme.outline.copy(alpha = 0.6f),
                             focusedBorderColor = SleekOcean,
-                            testTag = "review_mistakes_quick_banner"
+                            testTag = "smart_review_home_banner"
                         ) {
                             Row(
                                 modifier = Modifier
@@ -511,36 +445,105 @@ fun HomeScreen(
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("💡", fontSize = 24.sp)
+                                    Text("🧠", fontSize = 24.sp)
                                     Column {
                                         Text(
-                                            text = stringResource(R.string.home_practice_weak_points, missedWords.size),
+                                            text = if (hasDue) {
+                                                stringResource(R.string.home_smart_review_due, dueReviewWords.size)
+                                            } else {
+                                                stringResource(R.string.home_smart_review_fresh)
+                                            },
                                             fontWeight = FontWeight.Black,
                                             fontSize = 14.sp,
                                             color = colorScheme.onSurface
                                         )
                                         Text(
-                                            text = stringResource(R.string.home_review_missed_desc),
+                                            text = stringResource(R.string.home_smart_review_desc),
                                             fontSize = 12.sp,
-                                            color = SleekCoral,
+                                            color = SleekEmerald,
                                             fontWeight = FontWeight.Medium
                                         )
                                     }
                                 }
-
                                 Spacer(modifier = Modifier.width(8.dp))
-
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
-                                    color = SleekCoral
+                                    color = SleekEmerald
                                 ) {
                                     Text(
-                                        text = stringResource(R.string.home_practice_now),
+                                        text = stringResource(R.string.home_smart_review_cta),
                                         color = Color.White,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                     )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+
+                // Review Mistakes Quick Banner (Dark-Mode Safe)
+                if (missedWords.isNotEmpty()) {
+                    item(key = "review_mistakes_banner") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = horizontalPad, vertical = 6.dp)
+                        ) {
+                            FocusableCard(
+                                onClick = { onNavigateGame("review_mistakes") },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(22.dp),
+                                backgroundColor = SleekCoral.copy(alpha = 0.14f),
+                                unfocusedBorderColor = SleekCoral.copy(alpha = 0.65f),
+                                focusedBorderColor = SleekOcean,
+                                testTag = "review_mistakes_quick_banner"
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("💡", fontSize = 24.sp)
+                                        Column {
+                                            Text(
+                                                text = stringResource(R.string.home_practice_weak_points, missedWords.size),
+                                                fontWeight = FontWeight.Black,
+                                                fontSize = 14.sp,
+                                                color = colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.home_review_missed_desc),
+                                                fontSize = 12.sp,
+                                                color = SleekCoral,
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.width(8.dp))
+
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = SleekCoral
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.home_practice_now),
+                                            color = Color.White,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -548,148 +551,151 @@ fun HomeScreen(
                 }
 
                 // Section 1: Explore Worlds & Islands (with mastery counts)
-                Column(modifier = Modifier.padding(horizontal = horizontalPad, vertical = 8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                item(key = "islands_section") {
+                    Column(modifier = Modifier.padding(horizontal = horizontalPad, vertical = 8.dp)) {
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = SleekGold.copy(alpha = 0.2f),
-                                modifier = Modifier.size(30.dp)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Default.AutoAwesome,
-                                        contentDescription = null,
-                                        tint = SleekGold,
-                                        modifier = Modifier.size(16.dp)
+                                Surface(
+                                    shape = CircleShape,
+                                    color = SleekGold.copy(alpha = 0.2f),
+                                    modifier = Modifier.size(30.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.AutoAwesome,
+                                            contentDescription = null,
+                                            tint = SleekGold,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                                Column {
+                                    Text(
+                                        text = stringResource(R.string.home_world_explorer_islands),
+                                        style = if (isMobile) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colorScheme.onBackground
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.home_choose_island_subtitle),
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colorScheme.onSurfaceVariant,
+                                        letterSpacing = 0.8.sp
                                     )
                                 }
                             }
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.home_world_explorer_islands),
-                                    style = if (isMobile) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colorScheme.onBackground
-                                )
-                                Text(
-                                    text = stringResource(R.string.home_choose_island_subtitle),
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colorScheme.onSurfaceVariant,
-                                    letterSpacing = 0.8.sp
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        val categoryList = remember { LearningCategory.entries.toList() }
+                        LazyRow(
+                            contentPadding = PaddingValues(end = horizontalPad),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusGroup()
+                        ) {
+                            items(categoryList.size, key = { categoryList[it].id }) { index ->
+                                val category = categoryList[index]
+                                val (mastered, total) = masteryByCategory[category] ?: Pair(0, 0)
+                                CategoryIslandCard(
+                                    category = category,
+                                    masteredCount = mastered,
+                                    totalCount = total,
+                                    isMobile = isMobile,
+                                    modifier = if (index == 0) Modifier.focusRequester(initialFocusRequester) else Modifier,
+                                    onClick = {
+                                        viewModel.setActiveCategory(category)
+                                        onNavigateCategory(category)
+                                    }
                                 )
                             }
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    LazyRow(
-                        contentPadding = PaddingValues(end = horizontalPad),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusGroup()
-                    ) {
-                        val categoryList = LearningCategory.entries.toList()
-                        items(categoryList.size) { index ->
-                            val category = categoryList[index]
-                            val (mastered, total) = masteryByCategory[category] ?: Pair(0, 0)
-                            CategoryIslandCard(
-                                category = category,
-                                masteredCount = mastered,
-                                totalCount = total,
-                                isMobile = isMobile,
-                                modifier = if (index == 0) Modifier.focusRequester(initialFocusRequester) else Modifier,
-                                onClick = {
-                                    viewModel.setActiveCategory(category)
-                                    onNavigateCategory(category)
-                                }
-                            )
-                        }
-                    }
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
-
                 // Section 2: Clean Curated Games Section
-                Column(modifier = Modifier.padding(horizontal = horizontalPad, vertical = 8.dp)) {
-                    Text(
-                        text = stringResource(R.string.home_lumi_game_shows),
-                        style = if (isMobile) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                item(key = "games_section") {
+                    Column(modifier = Modifier.padding(horizontal = horizontalPad, vertical = 8.dp)) {
+                        Text(
+                            text = stringResource(R.string.home_lumi_game_shows),
+                            style = if (isMobile) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
 
-                    // Clean Filter Chips (Defaults to curated Featured games)
-                    val filterOptions = listOf(
-                        GameCategoryFilter.FEATURED to stringResource(R.string.home_filter_featured),
-                        GameCategoryFilter.LISTEN_SPEAK to stringResource(R.string.home_filter_listen),
-                        GameCategoryFilter.WORDS_QUIZ to stringResource(R.string.home_filter_words),
-                        GameCategoryFilter.ARCADE_FUN to stringResource(R.string.home_filter_arcade),
-                        GameCategoryFilter.ALL to stringResource(R.string.home_filter_all)
-                    )
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        items(filterOptions) { (filter, label) ->
-                            val isSelected = selectedGameFilter == filter
-                            FocusableCard(
-                                onClick = {
-                                    SoundFxHelper.playPop()
-                                    selectedGameFilter = filter
-                                },
-                                shape = RoundedCornerShape(14.dp),
-                                backgroundColor = if (isSelected) SleekEmerald else colorScheme.surface,
-                                unfocusedBorderColor = if (isSelected) SleekEmeraldDark else colorScheme.outline,
-                                focusedBorderColor = SleekGold,
-                                testTag = "game_filter_${filter.name.lowercase()}"
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .heightIn(min = 48.dp)
-                                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                                    contentAlignment = Alignment.Center
+                        // Clean Filter Chips (Defaults to curated Featured games)
+                        val filterOptions = listOf(
+                            GameCategoryFilter.FEATURED to stringResource(R.string.home_filter_featured),
+                            GameCategoryFilter.LISTEN_SPEAK to stringResource(R.string.home_filter_listen),
+                            GameCategoryFilter.WORDS_QUIZ to stringResource(R.string.home_filter_words),
+                            GameCategoryFilter.ARCADE_FUN to stringResource(R.string.home_filter_arcade),
+                            GameCategoryFilter.ALL to stringResource(R.string.home_filter_all)
+                        )
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            items(filterOptions, key = { it.first.name }) { (filter, label) ->
+                                val isSelected = selectedGameFilter == filter
+                                FocusableCard(
+                                    onClick = {
+                                        SoundFxHelper.playPop()
+                                        selectedGameFilter = filter
+                                    },
+                                    shape = RoundedCornerShape(14.dp),
+                                    backgroundColor = if (isSelected) SleekEmerald else colorScheme.surface,
+                                    unfocusedBorderColor = if (isSelected) SleekEmeraldDark else colorScheme.outline,
+                                    focusedBorderColor = SleekGold,
+                                    testTag = "game_filter_${filter.name.lowercase()}"
                                 ) {
-                                    Text(
-                                        text = label,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isSelected) Color.White else colorScheme.onSurface
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isSelected) Color.White else colorScheme.onSurface
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
-                    LazyRow(
-                        contentPadding = PaddingValues(end = horizontalPad),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusGroup()
-                    ) {
-                        items(filteredGames, key = { it.id }) { show ->
-                            GameShowCard(
-                                item = show,
-                                isMobile = isMobile,
-                                onClick = { onNavigateGame(show.id) }
-                            )
+                        LazyRow(
+                            contentPadding = PaddingValues(end = horizontalPad),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusGroup()
+                        ) {
+                            items(filteredGames, key = { it.id }) { show ->
+                                GameShowCard(
+                                    item = show,
+                                    isMobile = isMobile,
+                                    onClick = { onNavigateGame(show.id) }
+                                )
+                            }
                         }
                     }
                 }

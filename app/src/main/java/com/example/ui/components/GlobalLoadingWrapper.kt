@@ -79,29 +79,21 @@ fun <T> GlobalLoadingWrapper(
             .fillMaxSize()
             .testTag("global_loading_wrapper")
     ) {
-        AnimatedContent(
-            targetState = state,
-            transitionSpec = {
-                (fadeIn() + scaleIn(initialScale = 0.96f)) togetherWith (fadeOut() + scaleOut(targetScale = 0.96f))
-            },
-            label = "screen_data_transition"
-        ) { targetState ->
-            when (targetState) {
-                is ScreenDataState.Loading -> {
-                    LoadingView(message = targetState.message)
-                }
-                is ScreenDataState.Success -> {
-                    content(targetState.data)
-                }
-                is ScreenDataState.Error -> {
-                    ErrorView(
-                        message = targetState.message,
-                        onRetry = targetState.onRetry
-                    )
-                }
-                is ScreenDataState.Empty -> {
-                    EmptyView(message = emptyMessage)
-                }
+        when (state) {
+            is ScreenDataState.Loading -> {
+                LoadingView(message = state.message)
+            }
+            is ScreenDataState.Success -> {
+                content(state.data)
+            }
+            is ScreenDataState.Error -> {
+                ErrorView(
+                    message = state.message,
+                    onRetry = state.onRetry
+                )
+            }
+            is ScreenDataState.Empty -> {
+                EmptyView(message = emptyMessage)
             }
         }
     }

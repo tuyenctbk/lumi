@@ -85,9 +85,8 @@ fun VocabularyCard(
 ) {
     val context = LocalContext.current
     val inputModeManager = androidx.compose.ui.platform.LocalInputModeManager.current
-    val isTvDevice = remember {
-        context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) ||
-        (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+    val isTvDevice = remember(context) {
+        com.example.ui.util.isAndroidTvDevice(context)
     }
 
     val interactionSource = remember { MutableInteractionSource() }

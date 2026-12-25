@@ -47,9 +47,8 @@ fun FocusableCard(
 ) {
     val context = LocalContext.current
     val inputModeManager = LocalInputModeManager.current
-    val isTvDevice = remember {
-        context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) ||
-        (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+    val isTvDevice = remember(context) {
+        com.example.ui.util.isAndroidTvDevice(context)
     }
 
     val interactionSource = remember { MutableInteractionSource() }
@@ -64,7 +63,7 @@ fun FocusableCard(
         }
     }
 
-    val scale by animateFloatAsState(
+    val scaleState = animateFloatAsState(
         targetValue = if (showFocus) focusedScale else 1.0f,
         animationSpec = tween(180),
         label = "card_scale"
@@ -81,17 +80,15 @@ fun FocusableCard(
         colors = CardDefaults.cardColors(containerColor = if (showFocus) focusedBg else backgroundColor),
         border = currentBorder,
         elevation = CardDefaults.cardElevation(
-            defaultElevation = if (showFocus) elevation + 12.dp else elevation
+            defaultElevation = if (showFocus) elevation + 8.dp else elevation
         ),
         modifier = modifier
             .testTag(testTag)
             .zIndex(if (showFocus) 20f else 1f)
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                shadowElevation = if (showFocus) 24f else 4f
-                spotShadowColor = if (showFocus) focusedBorderColor else Color.Black.copy(alpha = 0.1f)
-                ambientShadowColor = if (showFocus) focusedBorderColor.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.05f)
+                val s = scaleState.value
+                scaleX = s
+                scaleY = s
             }
             .clickable(
                 interactionSource = interactionSource,

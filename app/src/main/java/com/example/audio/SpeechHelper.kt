@@ -2,22 +2,41 @@ package com.example.audio
 
 import android.content.Context
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import com.example.model.TargetLanguage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 class SpeechHelper(context: Context) {
+    private val appContext = context.applicationContext
+    private val ttsExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "lumi-tts-worker").apply { isDaemon = true }
+    }
+    @Volatile
     private var tts: TextToSpeech? = null
+    private val initRequested = AtomicBoolean(false)
     @Volatile
     private var isInitialized = false
+    @Volatile
+    private var isShutdown = false
     private val callbacks = ConcurrentHashMap<String, () -> Unit>()
     private val utteranceCounter = AtomicLong(0L)
+    private val speechGeneration = AtomicLong(0L)
+
+    // Accessed exclusively on ttsExecutor
+    private var cachedVoices: List<Voice>? = null
+    private var activeVoiceName: String? = null
+    private var activeLocaleTag: String? = null
 
     private val _isSpeaking = MutableStateFlow(false)
     val isSpeaking: StateFlow<Boolean> = _isSpeaking.asStateFlow()
@@ -29,17 +48,47 @@ class SpeechHelper(context: Context) {
     val isSlowSpeechMode: StateFlow<Boolean> = _isSlowSpeechMode.asStateFlow()
 
     init {
-        tts = TextToSpeech(context.applicationContext) { status ->
+        // Defer TextToSpeech service binding off cold-start first frame and run all TTS Binder IPC on ttsExecutor
+        Handler(Looper.getMainLooper()).postDelayed({
+            runOnTtsThread { ensureInitializedOnTtsThread() }
+        }, 350L)
+    }
+
+    private fun runOnTtsThread(block: () -> Unit) {
+        if (isShutdown || ttsExecutor.isShutdown) return
+        try {
+            ttsExecutor.execute {
+                if (isShutdown) return@execute
+                try {
+                    block()
+                } catch (_: Exception) {
+                    // Guard against OEM TTS Binder failures so worker thread stays alive
+                }
+            }
+        } catch (_: Exception) {
+            // Executor already shut down
+        }
+    }
+
+    private fun ensureInitializedOnTtsThread() {
+        if (isShutdown || !initRequested.compareAndSet(false, true)) return
+        val engine = TextToSpeech(appContext) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                isInitialized = true
-                tts?.language = Locale.US
-                tts?.setPitch(1.65f)
-                tts?.setSpeechRate(0.92f)
-                applyOfflineVoiceOptimization()
+                runOnTtsThread {
+                    if (isShutdown) return@runOnTtsThread
+                    isInitialized = true
+                    cachedVoices = try {
+                        tts?.voices?.toList()
+                    } catch (_: Exception) {
+                        null
+                    }
+                    tts?.setPitch(1.65f)
+                    tts?.setSpeechRate(0.92f)
+                    selectVoiceOrLocaleOnTtsThread(Locale.US, offline = _isOfflineMode.value)
+                }
             }
         }
-
-        tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
                 _isSpeaking.value = true
             }
@@ -73,12 +122,17 @@ class SpeechHelper(context: Context) {
                 }
             }
         })
+        tts = engine
     }
 
     fun setOfflineMode(enabled: Boolean) {
         _isOfflineMode.value = enabled
-        if (enabled) {
-            applyOfflineVoiceOptimization()
+        runOnTtsThread {
+            activeVoiceName = null
+            activeLocaleTag = null
+            if (isInitialized && enabled) {
+                selectVoiceOrLocaleOnTtsThread(Locale.US, offline = true)
+            }
         }
     }
 
@@ -86,21 +140,55 @@ class SpeechHelper(context: Context) {
         _isSlowSpeechMode.value = enabled
     }
 
-    private fun applyOfflineVoiceOptimization() {
-        if (!isInitialized) return
+    private fun getCachedVoicesOnTtsThread(): List<Voice> {
+        cachedVoices?.let { return it }
+        val loaded = try {
+            tts?.voices?.toList()
+        } catch (_: Exception) {
+            null
+        }
+        if (loaded != null) {
+            cachedVoices = loaded
+            return loaded
+        }
+        return emptyList()
+    }
+
+    private fun selectVoiceOrLocaleOnTtsThread(locale: Locale, offline: Boolean) {
+        val engine = tts ?: return
+        val localeTag = locale.toLanguageTag()
         try {
-            val offlineEnglishVoices = tts?.voices?.filter {
-                !it.isNetworkConnectionRequired &&
-                    it.locale.language.equals(Locale.US.language, ignoreCase = true)
-            }.orEmpty()
-            val preferred = offlineEnglishVoices.firstOrNull {
-                it.locale.country.equals(Locale.US.country, ignoreCase = true)
-            } ?: offlineEnglishVoices.firstOrNull()
-            if (preferred != null) {
-                tts?.voice = preferred
+            if (offline) {
+                val matchingOffline = getCachedVoicesOnTtsThread().filter { voice ->
+                    !voice.isNetworkConnectionRequired &&
+                        voice.locale.language.equals(locale.language, ignoreCase = true)
+                }
+                val preferred = matchingOffline.firstOrNull {
+                    it.locale.country.equals(locale.country, ignoreCase = true)
+                } ?: matchingOffline.firstOrNull()
+
+                if (preferred != null) {
+                    if (activeVoiceName != preferred.name) {
+                        engine.voice = preferred
+                        activeVoiceName = preferred.name
+                        activeLocaleTag = localeTag
+                    }
+                    return
+                }
+            }
+            if (activeVoiceName != null || activeLocaleTag != localeTag) {
+                engine.language = locale
+                activeVoiceName = null
+                activeLocaleTag = localeTag
             }
         } catch (_: Exception) {
-            // Fallback gracefully on standard engine default
+            if (activeLocaleTag != localeTag) {
+                try {
+                    engine.language = locale
+                    activeVoiceName = null
+                    activeLocaleTag = localeTag
+                } catch (_: Exception) {}
+            }
         }
     }
 
@@ -115,24 +203,32 @@ class SpeechHelper(context: Context) {
      * Dynamic queue-flushing TTS speech synthesizer for Lumi's high-pitched instructions.
      */
     fun speakInstruction(instructionText: String, flush: Boolean = true, onDone: (() -> Unit)? = null) {
-        if (!isInitialized) return
+        if (!isInitialized || isShutdown) return
+        val gen = if (flush) speechGeneration.incrementAndGet() else speechGeneration.get()
         if (flush) {
             callbacks.clear()
         }
-        tts?.setPitch(1.65f)
-        tts?.setSpeechRate(if (_isSlowSpeechMode.value) 0.72f else 0.92f)
-        tts?.language = Locale.US
-        val queueMode = if (flush) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-        val utteranceId = "lumi_instruction_${utteranceCounter.incrementAndGet()}"
-        if (onDone != null) {
-            callbacks[utteranceId] = onDone
-        }
-        val params = Bundle().apply {
-            putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId)
-        }
-        val result = tts?.speak(instructionText, queueMode, params, utteranceId)
-        if (result != TextToSpeech.SUCCESS) {
-            callbacks.remove(utteranceId)
+        val slow = _isSlowSpeechMode.value
+        val offline = _isOfflineMode.value
+        runOnTtsThread {
+            if (!isInitialized || isShutdown) return@runOnTtsThread
+            if (flush && speechGeneration.get() != gen) return@runOnTtsThread
+            val engine = tts ?: return@runOnTtsThread
+            selectVoiceOrLocaleOnTtsThread(Locale.US, offline = offline)
+            engine.setPitch(1.65f)
+            engine.setSpeechRate(if (slow) 0.72f else 0.92f)
+            val queueMode = if (flush) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+            val utteranceId = "lumi_instruction_${utteranceCounter.incrementAndGet()}"
+            if (onDone != null) {
+                callbacks[utteranceId] = onDone
+            }
+            val params = Bundle().apply {
+                putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId)
+            }
+            val result = engine.speak(instructionText, queueMode, params, utteranceId)
+            if (result != TextToSpeech.SUCCESS) {
+                callbacks.remove(utteranceId)
+            }
         }
     }
 
@@ -145,7 +241,8 @@ class SpeechHelper(context: Context) {
         slowOverride: Boolean? = null,
         onSpeechDone: (() -> Unit)? = null
     ) {
-        if (!isInitialized) return
+        if (!isInitialized || isShutdown) return
+        val gen = speechGeneration.incrementAndGet()
         callbacks.clear()
 
         val locale = when (targetLanguage) {
@@ -159,39 +256,27 @@ class SpeechHelper(context: Context) {
             TargetLanguage.ENGLISH -> Locale.forLanguageTag("en-US")
             TargetLanguage.VIETNAMESE -> Locale.forLanguageTag("vi-VN")
         }
-
-        try {
-            if (_isOfflineMode.value) {
-                val localVoice = tts?.voices?.firstOrNull { voice ->
-                    !voice.isNetworkConnectionRequired &&
-                            (voice.locale.language.equals(locale.language, ignoreCase = true))
-                }
-                if (localVoice != null) {
-                    tts?.voice = localVoice
-                } else {
-                    tts?.language = locale
-                }
-            } else {
-                tts?.language = locale
-            }
-        } catch (_: Exception) {
-            tts?.language = locale
-        }
-
         val useSlowRate = slowOverride ?: _isSlowSpeechMode.value
-        tts?.setPitch(1.35f)
-        tts?.setSpeechRate(if (useSlowRate) 0.58f else 0.85f)
+        val offline = _isOfflineMode.value
 
-        val utteranceId = "word_${utteranceCounter.incrementAndGet()}"
-        if (onSpeechDone != null) {
-            callbacks[utteranceId] = onSpeechDone
-        }
-        val params = Bundle().apply {
-            putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId)
-        }
-        val result = tts?.speak(word, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
-        if (result != TextToSpeech.SUCCESS) {
-            callbacks.remove(utteranceId)
+        runOnTtsThread {
+            if (!isInitialized || isShutdown || speechGeneration.get() != gen) return@runOnTtsThread
+            val engine = tts ?: return@runOnTtsThread
+            selectVoiceOrLocaleOnTtsThread(locale, offline = offline)
+            engine.setPitch(1.35f)
+            engine.setSpeechRate(if (useSlowRate) 0.58f else 0.85f)
+
+            val utteranceId = "word_${utteranceCounter.incrementAndGet()}"
+            if (onSpeechDone != null) {
+                callbacks[utteranceId] = onSpeechDone
+            }
+            val params = Bundle().apply {
+                putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId)
+            }
+            val result = engine.speak(word, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
+            if (result != TextToSpeech.SUCCESS) {
+                callbacks.remove(utteranceId)
+            }
         }
     }
 
@@ -204,7 +289,7 @@ class SpeechHelper(context: Context) {
         targetLanguage: TargetLanguage,
         slowOverride: Boolean? = null
     ) {
-        if (!isInitialized) return
+        if (!isInitialized || isShutdown) return
         if (englishIntro.isBlank()) {
             speakWord(word, targetLanguage, slowOverride = slowOverride)
             return
@@ -215,16 +300,38 @@ class SpeechHelper(context: Context) {
     }
 
     fun stop() {
+        speechGeneration.incrementAndGet()
         callbacks.clear()
-        tts?.stop()
         _isSpeaking.value = false
+        runOnTtsThread {
+            tts?.stop()
+        }
     }
 
     fun shutdown() {
+        isShutdown = true
+        initRequested.set(true)
+        speechGeneration.incrementAndGet()
         callbacks.clear()
         isInitialized = false
-        tts?.stop()
-        tts?.shutdown()
-        tts = null
+        _isSpeaking.value = false
+        try {
+            ttsExecutor.execute {
+                try {
+                    tts?.stop()
+                    tts?.shutdown()
+                } catch (_: Exception) {
+                } finally {
+                    tts = null
+                    cachedVoices = null
+                    activeVoiceName = null
+                    activeLocaleTag = null
+                }
+            }
+        } catch (_: Exception) {
+            tts = null
+        } finally {
+            ttsExecutor.shutdown()
+        }
     }
 }

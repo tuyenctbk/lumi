@@ -77,9 +77,8 @@ fun SplashScreen(
     onSplashFinished: () -> Unit
 ) {
     val context = LocalContext.current
-    val isTv = remember {
-        context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) ||
-        (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+    val isTv = remember(context) {
+        com.example.ui.util.isAndroidTvDevice(context)
     }
 
     val focusRequester = remember { FocusRequester() }

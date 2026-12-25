@@ -161,6 +161,12 @@ interface LumiDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLessons(lessons: List<Lesson>)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertLessonsIfAbsent(lessons: List<Lesson>)
+
+    @Query("SELECT COUNT(*) FROM lessons")
+    suspend fun getTotalLessonCount(): Int
+
     @Update
     suspend fun updateLesson(lesson: Lesson)
 
