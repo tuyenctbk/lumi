@@ -60,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -259,9 +260,9 @@ fun PronunciationPracticeScreen(
         }
     }
 
-    // Pulse animation while mic is active
+    // Pulse animation while mic is active (deferred to graphicsLayer phase)
     val pulseTransition = rememberInfiniteTransition(label = "mic_pulse")
-    val micScale by pulseTransition.animateFloat(
+    val micScaleState = pulseTransition.animateFloat(
         initialValue = 1f,
         targetValue = if (isListening) 1.25f else 1f,
         animationSpec = infiniteRepeatable(
@@ -492,7 +493,11 @@ fun PronunciationPracticeScreen(
                         shadowElevation = 8.dp,
                         modifier = Modifier
                             .size(76.dp)
-                            .scale(micScale)
+                            .graphicsLayer {
+                                val s = micScaleState.value
+                                scaleX = s
+                                scaleY = s
+                            }
                             .testTag("mic_record_button")
                     ) {
                         Box(contentAlignment = Alignment.Center) {

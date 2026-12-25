@@ -485,7 +485,7 @@ fun InteractiveBalloonItem(
     onPop: () -> Unit
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "balloon_float_${balloon.id}")
-    val floatAnim by infiniteTransition.animateFloat(
+    val floatAnimState = infiniteTransition.animateFloat(
         initialValue = -6f,
         targetValue = 6f,
         animationSpec = infiniteRepeatable(
@@ -510,7 +510,7 @@ fun InteractiveBalloonItem(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
-                .offset { IntOffset(0, floatAnim.roundToInt()) }
+                .offset { IntOffset(0, floatAnimState.value.roundToInt()) }
                 .scale(cardScale)
                 .onFocusChanged { isFocused = it.isFocused }
                 .clickable(

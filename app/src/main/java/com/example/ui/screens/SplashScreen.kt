@@ -90,12 +90,12 @@ fun SplashScreen(
     LaunchedEffect(Unit) {
         SoundFxHelper.playStarBurst()
         if (isTv) {
-            focusRequester.requestFocus()
+            try { focusRequester.requestFocus() } catch (_: Exception) {}
         }
     }
 
     val infiniteTransition = rememberInfiniteTransition(label = "splash_stars")
-    val starGlow by infiniteTransition.animateFloat(
+    val starGlowState = infiniteTransition.animateFloat(
         initialValue = 0.55f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -105,7 +105,7 @@ fun SplashScreen(
         label = "star_glow"
     )
 
-    val orbitRotation by infiniteTransition.animateFloat(
+    val orbitRotationState = infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
@@ -115,7 +115,7 @@ fun SplashScreen(
         label = "orbit_rotation"
     )
 
-    val mascotBob by infiniteTransition.animateFloat(
+    val mascotBobState = infiniteTransition.animateFloat(
         initialValue = -10f,
         targetValue = 10f,
         animationSpec = infiniteRepeatable(
@@ -125,7 +125,7 @@ fun SplashScreen(
         label = "mascot_bob"
     )
 
-    val progressValue by infiniteTransition.animateFloat(
+    val progressValueState = infiniteTransition.animateFloat(
         initialValue = 0.05f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -193,8 +193,10 @@ fun SplashScreen(
             }
             .testTag("splash_screen")
     ) {
-        // Ambient Twinkling Stars Background Canvas
+        // Ambient Twinkling Stars Background Canvas (deferred state reads to Draw phase)
         Canvas(modifier = Modifier.fillMaxSize()) {
+            val starGlow = starGlowState.value
+            val orbitRotation = orbitRotationState.value
             val starPositions = listOf(
                 Offset(size.width * 0.15f, size.height * 0.18f),
                 Offset(size.width * 0.85f, size.height * 0.14f),
@@ -249,13 +251,14 @@ fun SplashScreen(
         ) {
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Mascot & App Brand Name Container
+            // Mascot & App Brand Name Container (deferred state reads to GraphicsLayer phase)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.graphicsLayer {
-                    scaleX = scale.value
-                    scaleY = scale.value
-                    translationY = mascotBob
+                    val s = scale.value
+                    scaleX = s
+                    scaleY = s
+                    translationY = mascotBobState.value
                 }
             ) {
                 LumiMascot(
@@ -297,7 +300,7 @@ fun SplashScreen(
                 modifier = Modifier.padding(bottom = 16.dp)
             ) {
                 LinearProgressIndicator(
-                    progress = { progressValue },
+                    progress = { progressValueState.value },
                     modifier = Modifier
                         .width(220.dp)
                         .height(6.dp),

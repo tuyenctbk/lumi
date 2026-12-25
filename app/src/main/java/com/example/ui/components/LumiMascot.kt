@@ -372,7 +372,7 @@ fun LumiMascot(
         spec = LottieCompositionSpec.JsonString(selectedLottieJson)
     )
 
-    val lottieProgress by animateLottieCompositionAsState(
+    val lottieProgressState = animateLottieCompositionAsState(
         composition = composition,
         iterations = LottieConstants.IterateForever,
         isPlaying = true
@@ -380,8 +380,8 @@ fun LumiMascot(
 
     val infiniteTransition = rememberInfiniteTransition(label = "lumi_mascot_anim")
 
-    // State 1: IDLE Animation - Gentle breathing, pulsing aura & floating
-    val floatOffset by infiniteTransition.animateFloat(
+    // Defer all 60fps animation state reads to graphicsLayer / DrawScope phases to avoid per-frame recomposition & Lookahead remeasure
+    val floatOffsetState = infiniteTransition.animateFloat(
         initialValue = -6f,
         targetValue = 6f,
         animationSpec = infiniteRepeatable(
@@ -391,7 +391,7 @@ fun LumiMascot(
         label = "idle_float"
     )
 
-    val auraPulse by infiniteTransition.animateFloat(
+    val auraPulseState = infiniteTransition.animateFloat(
         initialValue = 0.95f,
         targetValue = 1.15f,
         animationSpec = infiniteRepeatable(
@@ -401,8 +401,7 @@ fun LumiMascot(
         label = "aura_pulse"
     )
 
-    // State 2: HAPPY Animation - Joyful bounce & excited wobble
-    val happyBounce by infiniteTransition.animateFloat(
+    val happyBounceState = infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = -16f,
         animationSpec = infiniteRepeatable(
@@ -412,8 +411,7 @@ fun LumiMascot(
         label = "happy_bounce"
     )
 
-    // State 3: THINKING Animation - Curious tilt & slow rotation
-    val thinkingTilt by infiniteTransition.animateFloat(
+    val thinkingTiltState = infiniteTransition.animateFloat(
         initialValue = -12f,
         targetValue = 12f,
         animationSpec = infiniteRepeatable(
@@ -423,8 +421,7 @@ fun LumiMascot(
         label = "thinking_tilt"
     )
 
-    // Talking mouth wobble
-    val talkWobble by infiniteTransition.animateFloat(
+    val talkWobbleState = infiniteTransition.animateFloat(
         initialValue = -3f,
         targetValue = 3f,
         animationSpec = infiniteRepeatable(
@@ -434,8 +431,7 @@ fun LumiMascot(
         label = "talk_wobble"
     )
 
-    // Eye blinking trigger
-    val blinkProgress by infiniteTransition.animateFloat(
+    val blinkProgressState = infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -444,18 +440,6 @@ fun LumiMascot(
         ),
         label = "blink_cycle"
     )
-
-    // Dynamic rotation & scale according to state trigger
-    val activeRotation = when (mood) {
-        MascotMood.THINKING -> thinkingTilt
-        MascotMood.HAPPY -> sin(happyBounce * 0.2f) * 8f
-        else -> 0f
-    }
-
-    val activeYOffset = when (mood) {
-        MascotMood.HAPPY -> happyBounce
-        else -> floatOffset
-    }
 
     val currentScale = when (mood) {
         MascotMood.HAPPY -> 1.20f
@@ -482,14 +466,14 @@ fun LumiMascot(
         }
     }
 
-    val focusScale by animateFloatAsState(
+    val focusScaleState = animateFloatAsState(
         targetValue = if (isFocused) 1.12f else 1.0f,
         animationSpec = tween(150),
         label = "lumi_mascot_focus_scale"
     )
 
     var isTapped by remember { mutableStateOf(false) }
-    val tapScale by animateFloatAsState(
+    val tapScaleState = animateFloatAsState(
         targetValue = if (isTapped) 1.22f else 1.0f,
         animationSpec = androidx.compose.animation.core.spring(
             dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
@@ -504,8 +488,9 @@ fun LumiMascot(
         modifier = modifier
             .testTag("lumi_mascot")
             .graphicsLayer {
-                scaleX = focusScale * tapScale
-                scaleY = focusScale * tapScale
+                val combined = focusScaleState.value * tapScaleState.value
+                scaleX = combined
+                scaleY = combined
             }
             .clickable(
                 interactionSource = interactionSource,
@@ -552,7 +537,7 @@ fun LumiMascot(
             if (composition != null) {
                 LottieAnimation(
                     composition = composition,
-                    progress = { lottieProgress },
+                    progress = { lottieProgressState.value },
                     modifier = Modifier
                         .size(size * 1.35f)
                         .align(Alignment.Center)
@@ -584,12 +569,21 @@ fun LumiMascot(
                 modifier = Modifier
                     .size(size)
                     .graphicsLayer {
+                        val activeYOffset = if (mood == MascotMood.HAPPY) happyBounceState.value else floatOffsetState.value
+                        val activeRotation = when (mood) {
+                            MascotMood.THINKING -> thinkingTiltState.value
+                            MascotMood.HAPPY -> sin(happyBounceState.value * 0.2f) * 8f
+                            else -> 0f
+                        }
                         translationY = activeYOffset * density
                         rotationZ = activeRotation
                         scaleX = currentScale
                         scaleY = currentScale
                     }
             ) {
+            val auraPulse = auraPulseState.value
+            val talkWobble = talkWobbleState.value
+            val blinkProgress = blinkProgressState.value
             val center = Offset(this.size.width / 2f, this.size.height / 2f)
             val radius = this.size.width * 0.38f
 

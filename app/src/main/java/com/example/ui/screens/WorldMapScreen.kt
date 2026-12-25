@@ -680,7 +680,7 @@ fun InteractiveMapCanvas(
     sharedTransitionScope: SharedTransitionScope? = null
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "wave")
-    val waveOffset by infiniteTransition.animateFloat(
+    val waveOffsetState = infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 30f,
         animationSpec = infiniteRepeatable(
@@ -708,7 +708,7 @@ fun InteractiveMapCanvas(
                     start = p1,
                     end = p2,
                     strokeWidth = 4.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 18f), waveOffset)
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 18f), waveOffsetState.value)
                 )
             }
         }

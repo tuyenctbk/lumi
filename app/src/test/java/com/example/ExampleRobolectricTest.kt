@@ -100,12 +100,30 @@ class ExampleRobolectricTest {
 
         dao.saveProgress(entity)
 
-        val retrieved = dao.getProgressForWord("cat")
+        val retrieved = dao.getProgressForWord("cat", "es")
         assertNotNull(retrieved)
         assertEquals("cat", retrieved?.wordId)
         assertEquals(4, retrieved?.correctCount)
         assertEquals(1, retrieved?.errorCount)
         assertEquals(0.8f, retrieved?.accuracy ?: 0f, 0.01f)
+
+        // Ensure saving the same wordId in a different language does not overwrite Spanish progress
+        dao.saveProgress(
+            WordProgressEntity(
+                wordId = "cat",
+                languageCode = "fr",
+                correctCount = 1,
+                errorCount = 0,
+                streak = 1,
+                isMastered = false
+            )
+        )
+        val spanishAfterFrench = dao.getProgressForWord("cat", "es")
+        val french = dao.getProgressForWord("cat", "fr")
+        assertNotNull(spanishAfterFrench)
+        assertNotNull(french)
+        assertEquals(4, spanishAfterFrench?.correctCount)
+        assertEquals(1, french?.correctCount)
 
         val allProgress = dao.getAllProgress("es").first()
         assertEquals(1, allProgress.size)

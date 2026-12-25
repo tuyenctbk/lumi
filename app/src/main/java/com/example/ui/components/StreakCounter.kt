@@ -65,9 +65,9 @@ fun StreakCounter(
         label = "streak_progress_anim"
     )
 
-    // Pulsing flame animation for active streak
+    // Pulsing flame animation for active streak (deferred read to graphicsLayer phase)
     val infiniteTransition = rememberInfiniteTransition(label = "flame_pulse")
-    val flameScale by infiniteTransition.animateFloat(
+    val flameScaleState = infiniteTransition.animateFloat(
         initialValue = 1.0f,
         targetValue = 1.15f,
         animationSpec = infiniteRepeatable(
@@ -111,7 +111,7 @@ fun StreakCounter(
                                 text = "🔥",
                                 fontSize = if (compact) 20.sp else 26.sp,
                                 modifier = Modifier.graphicsLayer {
-                                    val s = if (currentStreakDays > 0) flameScale else 1.0f
+                                    val s = if (currentStreakDays > 0) flameScaleState.value else 1.0f
                                     scaleX = s
                                     scaleY = s
                                 }

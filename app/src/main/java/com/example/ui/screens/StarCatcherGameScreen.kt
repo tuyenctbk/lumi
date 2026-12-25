@@ -418,7 +418,7 @@ fun StarCatcherGameScreen(
                                     }
 
                                     val infiniteStarTransition = rememberInfiniteTransition(label = "star_twinkle")
-                                    val floatY by infiniteStarTransition.animateFloat(
+                                    val floatYState = infiniteStarTransition.animateFloat(
                                         initialValue = -4f,
                                         targetValue = 4f,
                                         animationSpec = infiniteRepeatable(
@@ -433,7 +433,7 @@ fun StarCatcherGameScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .height(140.dp)
-                                            .offset(y = floatY.dp)
+                                            .graphicsLayer { translationY = floatYState.value * density }
                                             .testTag("star_card_${item.id}"),
                                         shape = RoundedCornerShape(24.dp),
                                         backgroundColor = cardColor,
